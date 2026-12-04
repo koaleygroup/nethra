@@ -1,0 +1,131 @@
+// Package agent runs continuous interface discovery.
+//
+// Optional services (HTTP, the local control socket, the hub client) are
+// started after the first snapshot. They do not own the watch loop.
+// A service error is logged and discovery keeps going.
+package agent
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"time"
+
+	"github.com/koaleygroup/nethra/internal/network"
+)
+
+// Service is an optional side process such as HTTP or the hub client.
+type Service struct {
+	Name string
+	Run  func(context.Context) error
+}
+
+// Engine watches the network on a fixed interval.
+type Engine struct {
+	Log      *slog.Logger
+	Source   network.Source
+	Interval time.Duration
+	Services []Service
+}
+
+// Once takes a single snapshot.
+func (e *Engine) Once(ctx context.Context) (network.Snapshot, error) {
+	if e.Source == nil {
+		return network.Snapshot{}, errors.New("network source is missing")
+	}
+	return e.Source.Snapshot(ctx)
+}
+
+// Watch records snapshots until ctx is cancelled. The first snapshot failure
+// stops the engine. Later failures are logged and the loop continues.
+// Cancellation returns a nil error so a signal can stop the process cleanly.
+func (e *Engine) Watch(ctx context.Context) error {
+	if e.Source == nil {
+		return errors.New("network source is missing")
+	}
+	if e.Interval <= 0 {
+		return errors.New("interface refresh interval must be positive")
+	}
+	var previous string
+	seen := false
+	observe := func() error {
+		snap, err := e.Source.Snapshot(ctx)
+		if err != nil {
+			return err
+		}
+		fp := snap.Fingerprint()
+		if !seen || fp != previous {
+			LogSnapshot(e.logger(), snap)
+			previous = fp
+			seen = true
+		} else {
+			e.logger().Debug("network snapshot unchanged", "interfaces", len(snap.Interfaces))
+		}
+		return nil
+	}
+	if err := observe(); err != nil {
+		if ctx.Err() != nil {
+			return nil
+		}
+		return err
+	}
+	e.startServices(ctx)
+	ticker := time.NewTicker(e.Interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			e.logger().Info("stopping")
+			return nil
+		case <-ticker.C:
+			if err := observe(); err != nil {
+				if ctx.Err() != nil {
+					e.logger().Info("stopping")
+					return nil
+				}
+				e.logger().Error("network snapshot failed", "err", err)
+			}
+		}
+	}
+}
+
+// LogSnapshot writes the current scannable networks.
+func LogSnapshot(log *slog.Logger, snap network.Snapshot) {
+	if log == nil {
+		return
+	}
+	for _, warning := range snap.Warnings {
+		log.Warn(warning)
+	}
+	log.Info("network snapshot",
+		"interfaces", len(snap.Interfaces),
+		"scannable_subnets", len(snap.ScannableSubnets()),
+		"ignored", len(snap.Ignored),
+	)
+	for _, line := range snap.ScannableSubnets() {
+		log.Info("scannable subnet", "subnet", line)
+	}
+}
+
+func (e *Engine) startServices(ctx context.Context) {
+	log := e.logger()
+	for _, svc := range e.Services {
+		go func(svc Service) {
+			if svc.Run == nil {
+				return
+			}
+			err := svc.Run(ctx)
+			if err != nil && ctx.Err() == nil {
+				log.Error("service stopped", "service", svc.Name, "err", err)
+			}
+		}(svc)
+	}
+}
+
+func (e *Engine) logger() *slog.Logger {
+	if e.Log != nil {
+		return e.Log
+	}
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}

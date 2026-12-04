@@ -1,0 +1,298 @@
+// Package command builds the nethra, nethra-agent, and nethrad command lines.
+package command
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/koaleygroup/nethra/internal/agent"
+	"github.com/koaleygroup/nethra/internal/config"
+	"github.com/koaleygroup/nethra/internal/network"
+	"github.com/koaleygroup/nethra/internal/version"
+)
+
+// ExitError carries a process status. A nil Err means the command already
+// wrote the operator-facing line.
+type ExitError struct {
+	Code int
+	Err  error
+}
+
+func (e *ExitError) Error() string {
+	if e == nil {
+		return ""
+	}
+	if e.Err != nil {
+		return e.Err.Error()
+	}
+	return fmt.Sprintf("exit status %d", e.Code)
+}
+
+func (e *ExitError) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.Err
+}
+
+// Main runs a command and returns the process status.
+func Main(cmd *cobra.Command) int {
+	prepare(cmd)
+	err := cmd.Execute()
+	if err == nil {
+		return 0
+	}
+	var exit *ExitError
+	if errors.As(err, &exit) {
+		if exit.Err != nil {
+			fmt.Fprintln(cmd.ErrOrStderr(), exit.Err.Error())
+		}
+		if exit.Code <= 0 {
+			return 1
+		}
+		return exit.Code
+	}
+	fmt.Fprintf(cmd.ErrOrStderr(), "error: %s\n", err.Error())
+	return 1
+}
+
+type commonFlags struct {
+	configPath string
+	logLevel   string
+	logFormat  string
+}
+
+func (f *commonFlags) load(ov config.Overrides) (config.Config, string, error) {
+	if f.logLevel != "" {
+		ov.LogLevel = f.logLevel
+	}
+	if f.logFormat != "" {
+		ov.LogFormat = f.logFormat
+	}
+	return config.Load(f.configPath, ov)
+}
+
+func bindCommon(cmd *cobra.Command, flags *commonFlags) {
+	cmd.PersistentFlags().StringVar(&flags.configPath, "config", "", "config file (./config.yaml, ./configs/config.yaml, or /etc/nethra/config.yaml)")
+	cmd.PersistentFlags().StringVar(&flags.logLevel, "log-level", "", "log level override (debug, info, warn, error)")
+	cmd.PersistentFlags().StringVar(&flags.logFormat, "log-format", "", "log format override (text or json)")
+}
+
+func prepare(cmd *cobra.Command) {
+	cmd.SilenceErrors = true
+	cmd.CompletionOptions.DisableDefaultCmd = true
+}
+
+func versionCommand(name string) *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print the version",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			fmt.Fprintf(cmd.OutOrStdout(), "%s %s\n", name, version.Version)
+			return nil
+		},
+	}
+}
+
+func configCommand(load func(cmd *cobra.Command) (config.Config, string, error)) *cobra.Command {
+	parent := &cobra.Command{
+		Use:   "config",
+		Short: "Work with configuration",
+	}
+	parent.AddCommand(&cobra.Command{
+		Use:   "validate",
+		Short: "Load configuration and report errors",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cmd.SilenceUsage = true
+			cfg, source, err := load(cmd)
+			if err != nil {
+				return err
+			}
+			return writeConfigOK(cmd.OutOrStdout(), cfg, source)
+		},
+	})
+	return parent
+}
+
+func writeConfigOK(w io.Writer, cfg config.Config, source string) error {
+	if source == "" {
+		source = "defaults"
+	}
+	_, err := fmt.Fprintf(w, "config ok\nsource: %s\nname: %s\nlog: %s %s\ninterfaces: include %s; exclude %s\ninterface refresh: %s\nmax subnet size: %d\napi: %s\nuplink: %s\npid file: %s\ncontrol socket: %s\n",
+		source,
+		cfg.App.Name,
+		cfg.App.LogLevel,
+		cfg.App.LogFormat,
+		joinNames(cfg.Network.Interfaces.Include),
+		joinNames(cfg.Network.Interfaces.Exclude),
+		cfg.Network.Discovery.InterfaceRefresh,
+		cfg.Network.Discovery.MaxSubnetSize,
+		apiState(cfg),
+		uplinkState(cfg),
+		cfg.Daemon.PidFile,
+		cfg.Control.Socket,
+	)
+	return err
+}
+
+func joinNames(names []string) string {
+	if len(names) == 0 {
+		return "-"
+	}
+	return strings.Join(names, ",")
+}
+
+func apiState(cfg config.Config) string {
+	if !cfg.API.Enabled {
+		return "off"
+	}
+	return cfg.APIAddress()
+}
+
+func uplinkState(cfg config.Config) string {
+	if !cfg.Uplink.Enabled {
+		return "off"
+	}
+	return cfg.Uplink.URL
+}
+
+func logStartup(log *slog.Logger, role string, cfg config.Config, source string) {
+	if source == "" {
+		source = "defaults"
+	}
+	log.Info("starting", "version", version.Version, "config", source)
+	log.Info("watching interfaces",
+		"refresh", cfg.Network.Discovery.InterfaceRefresh.String(),
+		"max_subnet_size", cfg.Network.Discovery.MaxSubnetSize,
+		"include", joinNames(cfg.Network.Interfaces.Include),
+		"exclude", joinNames(cfg.Network.Interfaces.Exclude),
+	)
+	switch role {
+	case "daemon":
+		if cfg.API.Enabled {
+			log.Warn("http is enabled; the listener ships in a later build", "addr", cfg.APIAddress())
+			if !config.LoopbackHost(cfg.API.Host) {
+				log.Warn("http host is not loopback; authentication is not built yet", "host", cfg.API.Host)
+			}
+		} else {
+			log.Info("http listener off")
+		}
+	case "agent":
+		log.Info("http listener off")
+	}
+	if cfg.Uplink.Enabled {
+		log.Warn("uplink is enabled; the hub client ships in a later build", "url", cfg.Uplink.URL)
+	} else {
+		log.Info("uplink off")
+	}
+}
+
+func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
+	return &agent.Engine{
+		Log:      log,
+		Interval: cfg.Network.Discovery.InterfaceRefresh,
+		Source: network.LiveSource{Policy: network.Policy{
+			Include:       cfg.Network.Interfaces.Include,
+			Exclude:       cfg.Network.Interfaces.Exclude,
+			MaxSubnetSize: cfg.Network.Discovery.MaxSubnetSize,
+		}},
+	}
+}
+
+func notifyContext() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+}
+
+func optionalBool(flagName, value string) (*bool, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil, nil
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", flagName, err)
+	}
+	return &parsed, nil
+}
+
+func runScan(ctx context.Context, cfg config.Config, repeat int, interval time.Duration, output string, stdout io.Writer) error {
+	if repeat < 1 {
+		return errors.New("repeat must be at least 1")
+	}
+	if interval < 0 {
+		return errors.New("interval must be zero or positive")
+	}
+	switch output {
+	case "text", "json":
+	default:
+		return fmt.Errorf("output %q is not supported", output)
+	}
+	if interval == 0 {
+		interval = cfg.Network.Discovery.InterfaceRefresh
+	}
+	src := network.LiveSource{Policy: network.Policy{
+		Include:       cfg.Network.Interfaces.Include,
+		Exclude:       cfg.Network.Interfaces.Exclude,
+		MaxSubnetSize: cfg.Network.Discovery.MaxSubnetSize,
+	}}
+	for i := 0; i < repeat; i++ {
+		if err := ctx.Err(); err != nil {
+			return nil
+		}
+		if i > 0 {
+			timer := time.NewTimer(interval)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil
+			case <-timer.C:
+			}
+		}
+		snap, err := src.Snapshot(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		if output == "json" {
+			var err error
+			if repeat == 1 {
+				err = network.FormatJSON(stdout, snap)
+			} else {
+				err = network.FormatJSONLine(stdout, snap)
+			}
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		if repeat > 1 {
+			if _, err := fmt.Fprintf(stdout, "snapshot %d of %d\n", i+1, repeat); err != nil {
+				return err
+			}
+		}
+		if err := network.FormatText(stdout, snap); err != nil {
+			return err
+		}
+		if repeat > 1 && i+1 < repeat {
+			if _, err := fmt.Fprintln(stdout); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

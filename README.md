@@ -51,21 +51,29 @@ REST API / SSE
 
 *Installation and configuration instructions are coming soon.*
 
-### Planned usage
+### Programs
+
+| Program | Role |
+|---|---|
+| `nethra-agent` | Continuous discovery. No HTTP server. |
+| `nethrad` | The same agent, plus a pid file and an optional HTTP listener. |
+| `nethra` | Print a snapshot of this machine, or query a running daemon. |
 
 ```bash
-# Start Netwatch
-nethra start
+# One snapshot of this machine
+nethra scan
 
-# List discovered devices
-nethra devices
+# Continuous headless agent
+nethra-agent
 
-# Show network events
-nethra events
+# Daemon in the foreground
+nethrad run
 
-# Display daemon status
-nethra status
+# Process status from the pid file
+nethrad status
 ```
+
+Device queries, HTTP, and the central hub are still interfaces. Discovery of hosts on the LAN comes next.
 
 ## Project Status
 

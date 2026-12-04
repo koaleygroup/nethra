@@ -1,0 +1,53 @@
+# Copy to ./config.yaml, ./configs/config.yaml, or /etc/nethra/config.yaml.
+# Environment variables prefixed with NETHRA_ override this file.
+# Flags override both.
+
+app:
+  name: nethra
+  log_level: info
+  log_format: text
+
+daemon:
+  # Used by nethrad only. Empty selects $XDG_RUNTIME_DIR/nethra/nethrad.pid
+  # or /tmp/nethra-<uid>/nethrad.pid. nethra-agent ignores this setting.
+  pid_file: ""
+
+network:
+  interfaces:
+    include:
+      - auto
+    exclude:
+      - lo
+  discovery:
+    arp:
+      enabled: true
+    icmp:
+      enabled: true
+    mdns:
+      enabled: true
+    ipv6:
+      enabled: true
+    dhcp:
+      enabled: false
+    scan_interval: 30s
+    interface_refresh: 60s
+    # Address sweeps skip IPv4 prefixes larger than this many addresses.
+    max_subnet_size: 1024
+
+api:
+  # nethrad only. nethra-agent does not serve HTTP.
+  enabled: false
+  host: 127.0.0.1
+  port: 8787
+
+uplink:
+  # Future client for nethra-hub. Discovery continues while this is off
+  # or the hub cannot be reached.
+  enabled: false
+  url: ""
+
+control:
+  # Future local socket for `nethra` queries when HTTP is off.
+  # Empty selects $XDG_RUNTIME_DIR/nethra/nethra.sock
+  # or /tmp/nethra-<uid>/nethra.sock.
+  socket: ""
