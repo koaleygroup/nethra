@@ -18,6 +18,7 @@ import (
 
 	"github.com/koaleygroup/nethra/internal/agent"
 	"github.com/koaleygroup/nethra/internal/config"
+	"github.com/koaleygroup/nethra/internal/discovery"
 	"github.com/koaleygroup/nethra/internal/network"
 	"github.com/koaleygroup/nethra/internal/version"
 )
@@ -201,14 +202,22 @@ func logStartup(log *slog.Logger, role string, cfg config.Config, source string)
 }
 
 func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
+	source := network.LiveSource{Policy: network.Policy{
+		Include:       cfg.Network.Interfaces.Include,
+		Exclude:       cfg.Network.Interfaces.Exclude,
+		MaxSubnetSize: cfg.Network.Discovery.MaxSubnetSize,
+	}}
 	return &agent.Engine{
 		Log:      log,
 		Interval: cfg.Network.Discovery.InterfaceRefresh,
-		Source: network.LiveSource{Policy: network.Policy{
-			Include:       cfg.Network.Interfaces.Include,
-			Exclude:       cfg.Network.Interfaces.Exclude,
-			MaxSubnetSize: cfg.Network.Discovery.MaxSubnetSize,
-		}},
+		Source:   source,
+		Discovery: &discovery.Runner{
+			Log: log,
+			Bus: discovery.NewBus(4096),
+			Workers: []discovery.Worker{
+				discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
+			},
+		},
 	}
 }
 

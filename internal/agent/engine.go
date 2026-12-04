@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/koaleygroup/nethra/internal/discovery"
 	"github.com/koaleygroup/nethra/internal/network"
 )
 
@@ -23,10 +24,11 @@ type Service struct {
 
 // Engine watches the network on a fixed interval.
 type Engine struct {
-	Log      *slog.Logger
-	Source   network.Source
-	Interval time.Duration
-	Services []Service
+	Log       *slog.Logger
+	Source    network.Source
+	Interval  time.Duration
+	Services  []Service
+	Discovery *discovery.Runner
 }
 
 // Once takes a single snapshot.
@@ -69,6 +71,9 @@ func (e *Engine) Watch(ctx context.Context) error {
 			return nil
 		}
 		return err
+	}
+	if e.Discovery != nil {
+		e.Discovery.Start(ctx)
 	}
 	e.startServices(ctx)
 	ticker := time.NewTicker(e.Interval)
