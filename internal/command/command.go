@@ -24,6 +24,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/network"
 	"github.com/koaleygroup/nethra/internal/presence"
 	"github.com/koaleygroup/nethra/internal/storage"
+	"github.com/koaleygroup/nethra/internal/uplink"
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
@@ -197,7 +198,7 @@ func logStartup(log *slog.Logger, role string, cfg config.Config, source string)
 		log.Info("http listener off")
 	}
 	if cfg.Uplink.Enabled {
-		log.Warn("uplink is enabled; the hub client ships in a later build", "url", cfg.Uplink.URL)
+		log.Info("uplink", "url", cfg.Uplink.URL)
 	} else {
 		log.Info("uplink off")
 	}
@@ -351,6 +352,17 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 				}
 			},
 		}},
+	}
+	if cfg.Uplink.Enabled {
+		agentID := cfg.Uplink.AgentID
+		if agentID == "" {
+			agentID, _ = os.Hostname()
+		}
+		client := &uplink.Client{
+			URL: cfg.Uplink.URL, Token: cfg.Uplink.Token, AgentID: agentID,
+			Name: cfg.App.Name, Version: version.Version, Store: store, Bus: bus,
+		}
+		eng.Services = append(eng.Services, agent.Service{Name: "uplink", Run: client.Run})
 	}
 	return eng, nil
 }

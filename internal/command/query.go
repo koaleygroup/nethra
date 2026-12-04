@@ -154,6 +154,9 @@ func (f *cliFlags) refresh(cmd *cobra.Command, cfg config.Config) error {
 }
 
 func (f *cliFlags) call(cfg config.Config, req control.Request) (control.Response, error) {
+	if f.hub != "" {
+		return control.CallHTTP(f.hub, f.hubToken, req)
+	}
 	if cfg.API.Enabled {
 		return control.CallHTTP("http://"+cfg.APIAddress(), cfg.API.Token, req)
 	}

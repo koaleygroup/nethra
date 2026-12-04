@@ -58,10 +58,18 @@ api:
   token: ""
 
 uplink:
-  # Future client for nethra-hub. Discovery continues while this is off
-  # or the hub cannot be reached.
+  # Discovery continues while this is off or the hub cannot be reached.
   enabled: false
   url: ""
+  token: ""
+  agent_id: ""
+
+hub:
+  # Used by nethra-hub. A non-loopback host requires a token.
+  host: 127.0.0.1
+  port: 8788
+  token: ""
+  storage: ""
 
 control:
   # Future local socket for `nethra` queries when HTTP is off.

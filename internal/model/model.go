@@ -12,6 +12,7 @@ var ErrNotFound = errors.New("device not found")
 // Device is one inventory row.
 type Device struct {
 	ID          string    `json:"id"`
+	AgentID     string    `json:"agent_id,omitempty"`
 	MAC         string    `json:"primary_mac"`
 	Hostname    string    `json:"hostname,omitempty"`
 	Vendor      string    `json:"vendor,omitempty"`

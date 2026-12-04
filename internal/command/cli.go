@@ -17,6 +17,8 @@ type cliFlags struct {
 	daemon    bool
 	online    bool
 	eventType string
+	hub       string
+	hubToken  string
 }
 
 // NewCLI builds the nethra command line.
@@ -38,6 +40,8 @@ nethra scan --daemon asks the running daemon to refresh instead of scanning loca
 	}
 	bindCommon(cmd, &flags.common)
 	cmd.PersistentFlags().StringVar(&flags.output, "output", "text", "output format: text or json")
+	cmd.PersistentFlags().StringVar(&flags.hub, "hub", "", "query nethra-hub at this base URL instead of the local daemon")
+	cmd.PersistentFlags().StringVar(&flags.hubToken, "hub-token", "", "bearer token for --hub")
 
 	scan := &cobra.Command{
 		Use:   "scan",

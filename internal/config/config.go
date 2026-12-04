@@ -24,6 +24,7 @@ const (
 	defaultLogFormat         = "text"
 	defaultAPIHost           = "127.0.0.1"
 	defaultAPIPort           = 8787
+	defaultHubPort           = 8788
 	defaultScanInterval      = 30 * time.Second
 	defaultInterfaceRefresh  = 60 * time.Second
 	defaultMaxSubnetSize     = 1024
@@ -44,6 +45,7 @@ type Config struct {
 	Presence       PresenceConfig
 	Identification IdentificationConfig
 	Storage        StorageConfig
+	Hub            HubConfig
 }
 
 // StorageConfig selects the SQLite file. An empty path uses the writable default.
@@ -116,6 +118,16 @@ type APIConfig struct {
 type UplinkConfig struct {
 	Enabled bool
 	URL     string
+	Token   string
+	AgentID string
+}
+
+// HubConfig is used by nethra-hub.
+type HubConfig struct {
+	Host  string
+	Port  int
+	Token string
+	Path  string
 }
 
 // ControlConfig is the local socket the nethra CLI will use when HTTP is off.
@@ -214,6 +226,12 @@ func (c Config) Validate() error {
 	}
 	if c.API.Port < 1 || c.API.Port > 65535 {
 		errs = append(errs, errors.New("api.port must be between 1 and 65535"))
+	}
+	if c.Hub.Port < 1 || c.Hub.Port > 65535 {
+		errs = append(errs, errors.New("hub.port must be between 1 and 65535"))
+	}
+	if !LoopbackHost(c.Hub.Host) && strings.TrimSpace(c.Hub.Token) == "" && c.Hub.Host != "" {
+		errs = append(errs, errors.New("hub.token is required when hub.host is not loopback"))
 	}
 	if c.API.Enabled && !LoopbackHost(c.API.Host) && strings.TrimSpace(c.API.Token) == "" {
 		errs = append(errs, errors.New("api.token is required when api.host is not loopback"))
@@ -379,6 +397,15 @@ func decode(v *viper.Viper) (Config, error) {
 		return Config{}, err
 	}
 	cfg.Uplink.URL = stringOr(v, "uplink.url", "")
+	cfg.Uplink.Token = stringOr(v, "uplink.token", "")
+	cfg.Uplink.AgentID = stringOr(v, "uplink.agent_id", "")
+	cfg.Hub.Host = stringOr(v, "hub.host", defaultAPIHost)
+	cfg.Hub.Port, err = intOr(v, "hub.port", defaultHubPort)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Hub.Token = stringOr(v, "hub.token", "")
+	cfg.Hub.Path = stringOr(v, "hub.storage", "")
 	cfg.Control.Socket = stringOr(v, "control.socket", "")
 	return cfg, nil
 }
@@ -428,6 +455,15 @@ func finish(cfg *Config) {
 		cfg.API.Host = defaultAPIHost
 	}
 	cfg.Uplink.URL = strings.TrimSpace(cfg.Uplink.URL)
+	cfg.Uplink.Token = strings.TrimSpace(cfg.Uplink.Token)
+	cfg.Uplink.AgentID = strings.TrimSpace(cfg.Uplink.AgentID)
+	cfg.Hub.Host = strings.TrimSpace(cfg.Hub.Host)
+	if cfg.Hub.Host == "" {
+		cfg.Hub.Host = defaultAPIHost
+	}
+	if cfg.Hub.Port == 0 {
+		cfg.Hub.Port = defaultHubPort
+	}
 	cfg.Daemon.PidFile = strings.TrimSpace(cfg.Daemon.PidFile)
 	if cfg.Daemon.PidFile == "" {
 		cfg.Daemon.PidFile = DefaultPidFile()
@@ -804,6 +840,24 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_UPLINK_URL", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Uplink.URL)(cfg, value)
+	}},
+	{key: "NETHRA_UPLINK_TOKEN", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Uplink.Token)(cfg, value)
+	}},
+	{key: "NETHRA_UPLINK_AGENT_ID", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Uplink.AgentID)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_HOST", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.Host)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_PORT", apply: func(cfg *Config, value string) error {
+		return envInt(&cfg.Hub.Port)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_TOKEN", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.Token)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_STORAGE", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.Path)(cfg, value)
 	}},
 	{key: "NETHRA_CONTROL_SOCKET", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Control.Socket)(cfg, value)
