@@ -11,6 +11,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/daemon"
 	"github.com/koaleygroup/nethra/internal/logging"
+	"github.com/koaleygroup/nethra/internal/storage"
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
@@ -93,9 +94,19 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 	defer release()
 	log.Info("pid file", "path", cfg.Daemon.PidFile, "pid", os.Getpid())
 
+	store, err := storage.Open(cfg.Storage.Path)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	log.Info("database", "path", store.Path())
+
 	ctx, cancel := notifyContext()
 	defer cancel()
-	eng := newEngine(log, cfg)
+	eng, err := newEngine(log, cfg, store)
+	if err != nil {
+		return err
+	}
 	if f.once {
 		snap, err := eng.Once(ctx)
 		if err != nil {

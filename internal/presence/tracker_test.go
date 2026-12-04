@@ -122,6 +122,17 @@ func TestRestoreHoldsOpenSession(t *testing.T) {
 	}
 }
 
+func TestRestoreKeepsSessionNumbers(t *testing.T) {
+	tr := NewTracker(time.Minute, 90*time.Second)
+	at := time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC)
+	tr.Restore(nil, []Session{{ID: "ses_4", DeviceID: "gone", ConnectedAt: at, DisconnectedAt: at}}, at)
+	tr.Observe(obs("aa:bb:cc:dd:ee:10", "192.168.1.10", "", at))
+	sessions := tr.Sessions()
+	if len(sessions) != 2 || sessions[1].ID != "ses_5" {
+		t.Fatalf("sessions = %+v", sessions)
+	}
+}
+
 func obs(mac, ip, host string, at time.Time) discovery.Observation {
 	hw, _ := net.ParseMAC(mac)
 	return discovery.Observation{MAC: hw, IP: net.ParseIP(ip), Hostname: host, SeenAt: at, Source: discovery.SourceARP}

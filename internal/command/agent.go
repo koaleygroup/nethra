@@ -6,6 +6,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/agent"
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/logging"
+	"github.com/koaleygroup/nethra/internal/storage"
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
@@ -55,9 +56,19 @@ func (f *agentFlags) execute(cmd *cobra.Command) error {
 	log = log.With("app", cfg.App.Name, "role", "agent")
 	logStartup(log, "agent", cfg, source)
 
+	store, err := storage.Open(cfg.Storage.Path)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	log.Info("database", "path", store.Path())
+
 	ctx, cancel := notifyContext()
 	defer cancel()
-	eng := newEngine(log, cfg)
+	eng, err := newEngine(log, cfg, store)
+	if err != nil {
+		return err
+	}
 	if f.once {
 		snap, err := eng.Once(ctx)
 		if err != nil {

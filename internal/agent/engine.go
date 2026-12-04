@@ -24,11 +24,12 @@ type Service struct {
 
 // Engine watches the network on a fixed interval.
 type Engine struct {
-	Log       *slog.Logger
-	Source    network.Source
-	Interval  time.Duration
-	Services  []Service
-	Discovery *discovery.Runner
+	Log        *slog.Logger
+	Source     network.Source
+	Interval   time.Duration
+	Services   []Service
+	Discovery  *discovery.Runner
+	OnSnapshot func(network.Snapshot)
 }
 
 // Once takes a single snapshot.
@@ -36,7 +37,14 @@ func (e *Engine) Once(ctx context.Context) (network.Snapshot, error) {
 	if e.Source == nil {
 		return network.Snapshot{}, errors.New("network source is missing")
 	}
-	return e.Source.Snapshot(ctx)
+	snap, err := e.Source.Snapshot(ctx)
+	if err != nil {
+		return snap, err
+	}
+	if e.OnSnapshot != nil {
+		e.OnSnapshot(snap)
+	}
+	return snap, nil
 }
 
 // Watch records snapshots until ctx is cancelled. The first snapshot failure
@@ -63,6 +71,9 @@ func (e *Engine) Watch(ctx context.Context) error {
 			seen = true
 		} else {
 			e.logger().Debug("network snapshot unchanged", "interfaces", len(snap.Interfaces))
+		}
+		if e.OnSnapshot != nil {
+			e.OnSnapshot(snap)
 		}
 		return nil
 	}

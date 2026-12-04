@@ -20,8 +20,10 @@ import (
 	"github.com/koaleygroup/nethra/internal/classifier"
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/discovery"
+	"github.com/koaleygroup/nethra/internal/events"
 	"github.com/koaleygroup/nethra/internal/network"
 	"github.com/koaleygroup/nethra/internal/presence"
+	"github.com/koaleygroup/nethra/internal/storage"
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
@@ -203,7 +205,7 @@ func logStartup(log *slog.Logger, role string, cfg config.Config, source string)
 	}
 }
 
-func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
+func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agent.Engine, error) {
 	source := network.LiveSource{Policy: network.Policy{
 		Include:       cfg.Network.Interfaces.Include,
 		Exclude:       cfg.Network.Interfaces.Exclude,
@@ -211,6 +213,15 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 	}}
 	catalog := discovery.NewCatalog()
 	tracker := presence.NewTracker(cfg.Presence.SuspectedAfter, cfg.Presence.OfflineAfter)
+	if store != nil {
+		devices, sessions, err := store.Load()
+		if err != nil {
+			return nil, err
+		}
+		tracker.Restore(devices, sessions, time.Now())
+		log.Info("restored inventory", "devices", len(devices), "sessions", len(sessions))
+	}
+	bus := events.NewBus()
 	workers := []discovery.Worker{
 		discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
 	}
@@ -242,10 +253,41 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 			workers = append(workers, classifier.MDNSWorker{Browser: classifier.ZeroconfBrowser{}})
 		}
 	}
-	return &agent.Engine{
+	persist := func(deviceID string, raw []presence.Event, class storage.Classification) {
+		if store == nil || deviceID == "" {
+			return
+		}
+		device, ok := deviceByID(tracker, deviceID)
+		if !ok {
+			return
+		}
+		saved, err := store.SaveDevice(device, sessionsFor(tracker, deviceID), raw, class)
+		if err != nil {
+			log.Error("save device", "device", deviceID, "err", err)
+			return
+		}
+		for _, event := range saved {
+			bus.Publish(event)
+		}
+	}
+	eng := &agent.Engine{
 		Log:      log,
 		Interval: cfg.Network.Discovery.InterfaceRefresh,
 		Source:   source,
+		OnSnapshot: func(snap network.Snapshot) {
+			if store == nil {
+				return
+			}
+			emitted, err := store.SyncInterfaces(snap)
+			if err != nil {
+				log.Error("save interfaces", "err", err)
+				return
+			}
+			for _, event := range emitted {
+				log.Info(event.Type, "name", event.Metadata["name"])
+				bus.Publish(event)
+			}
+		},
 		Discovery: &discovery.Runner{
 			Log:     log,
 			Bus:     discovery.NewBus(4096),
@@ -265,18 +307,26 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 						}
 					}
 				}
-				for _, event := range tracker.Observe(obs) {
+				raw := tracker.Observe(obs)
+				for _, event := range raw {
 					log.Info(event.Type, "device", event.DeviceID)
 				}
-				if classes == nil || len(obs.MAC) == 0 {
-					return
+				class := storage.Classification{}
+				if classes != nil && len(obs.MAC) > 0 {
+					result, vendor, changed := classes.Note(obs)
+					class = storage.Classification{
+						Vendor: vendor, Type: result.Type, Confidence: result.Confidence,
+						Manual: result.Manual, Known: true,
+					}
+					if vendor != "" {
+						log.Debug("device.vendor_identified", "device", obs.MAC.String(), "vendor", vendor)
+					}
+					if changed && result.Type != "unknown" {
+						log.Info("device.type_identified", "device", obs.MAC.String(), "type", result.Type, "confidence", result.Confidence)
+					}
 				}
-				result, vendor, changed := classes.Note(obs)
-				if vendor != "" {
-					log.Debug("device.vendor_identified", "device", obs.MAC.String(), "vendor", vendor)
-				}
-				if changed && result.Type != "unknown" {
-					log.Info("device.type_identified", "device", obs.MAC.String(), "type", result.Type, "confidence", result.Confidence)
+				if len(obs.MAC) > 0 {
+					persist(obs.MAC.String(), raw, class)
 				}
 			},
 		},
@@ -290,14 +340,39 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 					case <-ctx.Done():
 						return nil
 					case <-ticker.C:
+						grouped := map[string][]presence.Event{}
 						for _, event := range tracker.Advance(time.Now()) {
 							log.Info(event.Type, "device", event.DeviceID)
+							grouped[event.DeviceID] = append(grouped[event.DeviceID], event)
+						}
+						for id, events := range grouped {
+							persist(id, events, storage.Classification{})
 						}
 					}
 				}
 			},
 		}},
 	}
+	return eng, nil
+}
+
+func deviceByID(tracker *presence.Tracker, id string) (presence.Device, bool) {
+	for _, device := range tracker.Devices() {
+		if device.ID == id {
+			return device, true
+		}
+	}
+	return presence.Device{}, false
+}
+
+func sessionsFor(tracker *presence.Tracker, id string) []presence.Session {
+	var sessions []presence.Session
+	for _, session := range tracker.Sessions() {
+		if session.DeviceID == id {
+			sessions = append(sessions, session)
+		}
+	}
+	return sessions
 }
 
 func notifyContext() (context.Context, context.CancelFunc) {

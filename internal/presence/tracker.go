@@ -3,6 +3,8 @@
 package presence
 
 import (
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -170,6 +172,9 @@ func (t *Tracker) Restore(devices []Device, sessions []Session, now time.Time) {
 	defer t.mu.Unlock()
 	open := map[string]Session{}
 	for _, session := range sessions {
+		if n := sessionNumber(session.ID); n > t.nextID {
+			t.nextID = n
+		}
 		if session.DisconnectedAt.IsZero() {
 			open[session.DeviceID] = session
 		}
@@ -303,6 +308,18 @@ func (t *Tracker) clock(at time.Time) time.Time {
 
 func sessionID(n int) string {
 	return "ses_" + itoa(n)
+}
+
+func sessionNumber(id string) int {
+	rest, ok := strings.CutPrefix(id, "ses_")
+	if !ok {
+		return 0
+	}
+	n, err := strconv.Atoi(rest)
+	if err != nil {
+		return 0
+	}
+	return n
 }
 
 func itoa(n int) string {

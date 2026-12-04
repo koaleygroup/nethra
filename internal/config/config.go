@@ -43,6 +43,12 @@ type Config struct {
 	Control        ControlConfig
 	Presence       PresenceConfig
 	Identification IdentificationConfig
+	Storage        StorageConfig
+}
+
+// StorageConfig selects the SQLite file. An empty path uses the writable default.
+type StorageConfig struct {
+	Path string
 }
 
 // IdentificationConfig selects the OUI file and the confidence floor.
@@ -351,6 +357,7 @@ func decode(v *viper.Viper) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	cfg.Storage.Path = stringOr(v, "storage.path", "")
 
 	cfg.API.Enabled, err = boolOr(v, "api.enabled", false)
 	if err != nil {
@@ -763,6 +770,9 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_IDENTIFICATION_OUI_DATABASE", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Identification.OUIDatabase)(cfg, value)
+	}},
+	{key: "NETHRA_STORAGE_PATH", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Storage.Path)(cfg, value)
 	}},
 	{key: "NETHRA_IDENTIFICATION_MINIMUM_CONFIDENCE", apply: func(cfg *Config, value string) error {
 		parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)

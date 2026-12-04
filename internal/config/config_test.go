@@ -61,6 +61,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Presence.SuspectedAfter != 60*time.Second || cfg.Presence.OfflineAfter != 90*time.Second {
 		t.Fatalf("presence = %+v", cfg.Presence)
 	}
+	if cfg.Storage.Path != "" {
+		t.Fatalf("storage = %+v", cfg.Storage)
+	}
 }
 
 func TestLoadPartialFileKeepsSiblingDefaults(t *testing.T) {

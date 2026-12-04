@@ -34,6 +34,11 @@ network:
     # Address sweeps skip IPv4 prefixes larger than this many addresses.
     max_subnet_size: 1024
 
+storage:
+  # Empty uses /var/lib/nethra/nethra.db when that directory is writable,
+  # otherwise $XDG_DATA_HOME/nethra/nethra.db or ~/.local/share/nethra/nethra.db.
+  path: ""
+
 identification:
   enabled: true
   oui_database: ""
