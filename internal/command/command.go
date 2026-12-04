@@ -20,6 +20,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/discovery"
 	"github.com/koaleygroup/nethra/internal/network"
+	"github.com/koaleygroup/nethra/internal/presence"
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
@@ -208,6 +209,7 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 		MaxSubnetSize: cfg.Network.Discovery.MaxSubnetSize,
 	}}
 	catalog := discovery.NewCatalog()
+	tracker := presence.NewTracker(cfg.Presence.SuspectedAfter, cfg.Presence.OfflineAfter)
 	workers := []discovery.Worker{
 		discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
 	}
@@ -235,8 +237,30 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 			Log:     log,
 			Bus:     discovery.NewBus(4096),
 			Workers: workers,
-			Handle:  catalog.Note,
+			Handle: func(obs discovery.Observation) {
+				catalog.Note(obs)
+				for _, event := range tracker.Observe(obs) {
+					log.Info(event.Type, "device", event.DeviceID)
+				}
+			},
 		},
+		Services: []agent.Service{{
+			Name: "presence",
+			Run: func(ctx context.Context) error {
+				ticker := time.NewTicker(5 * time.Second)
+				defer ticker.Stop()
+				for {
+					select {
+					case <-ctx.Done():
+						return nil
+					case <-ticker.C:
+						for _, event := range tracker.Advance(time.Now()) {
+							log.Info(event.Type, "device", event.DeviceID)
+						}
+					}
+				}
+			},
+		}},
 	}
 }
 

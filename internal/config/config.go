@@ -28,16 +28,25 @@ const (
 	defaultInterfaceRefresh = 60 * time.Second
 	defaultMaxSubnetSize    = 1024
 	maxSubnetSizeLimit      = 1 << 20
+	defaultSuspectedAfter   = 60 * time.Second
+	defaultOfflineAfter     = 90 * time.Second
 )
 
 // Config is the resolved process configuration.
 type Config struct {
-	App     AppConfig
-	Daemon  DaemonConfig
-	Network NetworkConfig
-	API     APIConfig
-	Uplink  UplinkConfig
-	Control ControlConfig
+	App      AppConfig
+	Daemon   DaemonConfig
+	Network  NetworkConfig
+	API      APIConfig
+	Uplink   UplinkConfig
+	Control  ControlConfig
+	Presence PresenceConfig
+}
+
+// PresenceConfig times the online, suspected, and offline transitions.
+type PresenceConfig struct {
+	SuspectedAfter time.Duration
+	OfflineAfter   time.Duration
 }
 
 // AppConfig names the process and selects logging.
@@ -172,6 +181,15 @@ func (c Config) Validate() error {
 	if c.Network.Discovery.MaxSubnetSize < 1 || c.Network.Discovery.MaxSubnetSize > maxSubnetSizeLimit {
 		errs = append(errs, fmt.Errorf("network.discovery.max_subnet_size must be between 1 and %d", maxSubnetSizeLimit))
 	}
+	if c.Presence.SuspectedAfter <= 0 {
+		errs = append(errs, errors.New("presence.suspected_offline_after must be positive"))
+	}
+	if c.Presence.OfflineAfter <= 0 {
+		errs = append(errs, errors.New("presence.offline_after must be positive"))
+	}
+	if c.Presence.OfflineAfter < c.Presence.SuspectedAfter {
+		errs = append(errs, errors.New("presence.offline_after must be at least presence.suspected_offline_after"))
+	}
 	if strings.TrimSpace(c.API.Host) == "" {
 		errs = append(errs, errors.New("api.host is empty"))
 	}
@@ -301,6 +319,14 @@ func decode(v *viper.Viper) (Config, error) {
 		return Config{}, err
 	}
 	cfg.Network.Discovery.MaxSubnetSize, err = intOr(v, "network.discovery.max_subnet_size", defaultMaxSubnetSize)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Presence.SuspectedAfter, err = durationOr(v, "presence.suspected_offline_after", defaultSuspectedAfter)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Presence.OfflineAfter, err = durationOr(v, "presence.offline_after", defaultOfflineAfter)
 	if err != nil {
 		return Config{}, err
 	}
@@ -680,6 +706,12 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_NETWORK_DISCOVERY_MAX_SUBNET_SIZE", apply: func(cfg *Config, value string) error {
 		return envInt(&cfg.Network.Discovery.MaxSubnetSize)(cfg, value)
+	}},
+	{key: "NETHRA_PRESENCE_SUSPECTED_OFFLINE_AFTER", apply: func(cfg *Config, value string) error {
+		return envDuration(&cfg.Presence.SuspectedAfter)(cfg, value)
+	}},
+	{key: "NETHRA_PRESENCE_OFFLINE_AFTER", apply: func(cfg *Config, value string) error {
+		return envDuration(&cfg.Presence.OfflineAfter)(cfg, value)
 	}},
 	{key: "NETHRA_API_ENABLED", apply: func(cfg *Config, value string) error {
 		return envBool(&cfg.API.Enabled)(cfg, value)
