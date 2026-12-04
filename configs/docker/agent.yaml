@@ -1,0 +1,69 @@
+app:
+  name: nethra-agent
+  log_level: info
+  log_format: text
+
+daemon:
+  pid_file: ""
+
+network:
+  interfaces:
+    include: [auto]
+    exclude: [lo]
+  discovery:
+    arp:
+      enabled: true
+    icmp:
+      enabled: true
+    mdns:
+      enabled: true
+    ipv6:
+      enabled: true
+    dhcp:
+      enabled: false
+      lease_file: ""
+    scan_interval: 30s
+    interface_refresh: 60s
+    max_subnet_size: 1024
+
+storage:
+  path: /var/lib/nethra/agent.db
+
+identification:
+  enabled: true
+  oui_database: ""
+  classification:
+    minimum_confidence: 0.40
+
+presence:
+  suspected_offline_after: 60s
+  offline_after: 90s
+
+api:
+  enabled: false
+  host: 127.0.0.1
+  port: 8787
+  token: ""
+
+uplink:
+  enabled: true
+  # With host networking, the hub is reachable on localhost.
+  url: http://127.0.0.1:8788
+  token: "change-me-hub-token"
+  agent_id: "home-agent-1"
+
+hub:
+  host: 127.0.0.1
+  port: 8788
+  token: ""
+  storage: ""
+  driver: sqlite
+  dsn: ""
+
+notify:
+  webhook_url: ""
+  telegram_token: ""
+  telegram_chat: ""
+
+control:
+  socket: ""

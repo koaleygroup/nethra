@@ -1,0 +1,65 @@
+app:
+  name: nethra-hub
+  log_level: info
+  log_format: text
+
+network:
+  interfaces:
+    include: [auto]
+    exclude: [lo]
+  discovery:
+    arp:
+      enabled: false
+    icmp:
+      enabled: false
+    mdns:
+      enabled: false
+    ipv6:
+      enabled: false
+    dhcp:
+      enabled: false
+      lease_file: ""
+    scan_interval: 30s
+    interface_refresh: 60s
+    max_subnet_size: 1024
+
+storage:
+  path: /var/lib/nethra/hub.db
+
+identification:
+  enabled: false
+  oui_database: ""
+  classification:
+    minimum_confidence: 0.40
+
+presence:
+  suspected_offline_after: 60s
+  offline_after: 90s
+
+api:
+  enabled: false
+  host: 127.0.0.1
+  port: 8787
+  token: ""
+
+uplink:
+  enabled: false
+  url: ""
+  token: ""
+  agent_id: ""
+
+hub:
+  host: 0.0.0.0
+  port: 8788
+  token: "change-me-hub-token"
+  storage: /var/lib/nethra/hub.db
+  driver: sqlite
+  dsn: ""
+
+notify:
+  webhook_url: ""
+  telegram_token: ""
+  telegram_chat: ""
+
+control:
+  socket: ""

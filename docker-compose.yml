@@ -1,0 +1,30 @@
+services:
+  hub:
+    image: nethra
+    container_name: nethra-hub
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_RAW
+    volumes:
+      - ./configs/docker/hub.yaml:/etc/nethra/config.yaml:ro
+      - nethra-hub-data:/var/lib/nethra
+    command: ["nethra-hub", "--config", "/etc/nethra/config.yaml"]
+
+  agent:
+    image: nethra
+    container_name: nethra-agent
+    restart: unless-stopped
+    depends_on:
+      - hub
+    network_mode: host
+    cap_add:
+      - NET_RAW
+    volumes:
+      - ./configs/docker/agent.yaml:/etc/nethra/config.yaml:ro
+      - nethra-agent-data:/var/lib/nethra
+    command: ["nethra-agent", "--config", "/etc/nethra/config.yaml"]
+
+volumes:
+  nethra-hub-data:
+  nethra-agent-data:

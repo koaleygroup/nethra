@@ -109,28 +109,38 @@ docker run --network host --cap-add NET_RAW \
   nethra nethrad run --config /etc/nethra/config.yaml
 ```
 
-## Project Status
+### Docker Compose (hub + agent)
 
-<details>
-<summary>Development roadmap</summary>
+Use the provided compose stack for continuous monitoring with a central hub and one local agent.
 
-- [x] Network interface detection
-- [x] Local subnet discovery
-- [x] ARP-based device discovery
-- [x] Device inventory and identification
-- [x] Online/offline presence tracking
-- [x] Connection session history
-- [x] SQLite persistence
-- [x] mDNS discovery
-- [x] REST API
-- [x] SSE event streaming
-- [x] CLI
-- [x] Linux systemd integration
-- [ ] Dashboard
+Files:
 
-</details>
+- `docker-compose.yml`
+- `configs/docker/hub.yaml`
+- `configs/docker/agent.yaml`
 
-Nethra is under active development. Features and interfaces are subject to change.
+Start:
+
+```bash
+docker compose up -d
+```
+
+Stop:
+
+```bash
+docker compose down
+```
+
+Notes:
+
+- Both containers use `network_mode: host` so discovery reaches your LAN.
+- Both containers add `CAP_NET_RAW` for ARP and related discovery probes.
+- The agent pushes to `http://127.0.0.1:8788` (hub API) using `uplink`.
+- Change `hub.token` and matching `uplink.token` before exposing beyond localhost.
+
+---
+
+> Nethra is under active development. Features and interfaces are subject to change.
 
 ## License
 
