@@ -1,0 +1,15 @@
+{
+  "name": "sleek-admin-kit",
+  "version": "0.1.0",
+  "description": "Portable admin UI kit distilled from the PocketBase superuser UI design DNA. Framework-agnostic CSS + drop-in React primitives.",
+  "type": "module",
+  "main": "src/react/index.js",
+  "style": "src/tokens.css",
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "scripts": {
+    "demo": "npx serve demo"
+  },
+  "license": "MIT"
+}

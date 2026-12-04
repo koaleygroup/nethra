@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Kit Demo</title>
+<link rel="stylesheet" href="../src/tokens.css">
+<link rel="stylesheet" href="../src/components.css">
+<style>
+  body{margin:0;background:var(--body);color:var(--primary);font-family:var(--font)}
+  .page{max-width:1120px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:16px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .seg{display:inline-flex;border:1px solid var(--alt2);border-radius:20px;overflow:hidden;background:var(--base)}
+  .seg button{border:0;background:none;padding:8px 14px;cursor:pointer;font:600 13px var(--font);color:var(--hint)}
+  .seg button.on{background:var(--primary);color:var(--body)}
+  .card{background:var(--base);border:1px solid var(--alt2);border-radius:12px;padding:20px;box-shadow:0 1px 2px var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:18px}.sub{color:var(--hint);font-size:13px;margin:0 0 14px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  kbd{font-family:var(--mono);font-size:12px;background:var(--alt1);padding:1px 6px;border-radius:4px}
+  /* stage simulates viewport widths without resizing the browser */
+  .stage{border:1px dashed var(--alt3);border-radius:12px;padding:12px;background:var(--body)}
+  .stage-frame{margin:0 auto;background:var(--body);border:1px solid var(--alt2);border-radius:10px;overflow:hidden;transition:max-width .2s}
+  .stage[data-vp="desktop"] .stage-frame{max-width:100%}
+  .stage[data-vp="tablet"] .stage-frame{max-width:820px}
+  .stage[data-vp="mobile"] .stage-frame{max-width:390px}
+  .mini{height:460px;display:flex;background:var(--body);min-height:0;position:relative;overflow:hidden}
+  .mini .sak-rail{flex-shrink:0}
+  .mini .sak-side{flex-shrink:0;position:static;transform:none;visibility:visible;pointer-events:auto;box-shadow:none}
+  .mini .sak-main{flex:1;min-width:0;overflow:auto}
+  .mini .sak-scrim{display:none;position:absolute;inset:0;z-index:4;border:0;padding:0;background:var(--overlay);cursor:pointer}
+  /* force the responsive rules inside the small stage even on a wide monitor */
+  .stage[data-vp="tablet"] .mini .sak-side{width:200px;min-width:200px}
+  .stage[data-vp="mobile"] .mini{flex-direction:column}
+  .stage[data-vp="mobile"] .mini .sak-rail{
+    order:2;width:100%;height:56px;flex-direction:row;justify-content:space-evenly;align-items:center;
+    padding:0;border-right:0;border-top:1px solid var(--alt2);z-index:7;
+  }
+  .stage[data-vp="mobile"] .mini .sak-rail-item{width:44px;height:44px;font-size:20px}
+  .stage[data-vp="mobile"] .mini .sak-main{order:1;flex:1;min-height:0;width:100%}
+  .stage[data-vp="mobile"] .mini .sak-side{
+    position:absolute;top:0;left:0;bottom:56px;
+    width:min(260px,78%);min-width:0;max-width:none;margin:0;z-index:6;
+    transform:translateX(-100%);
+    visibility:hidden;pointer-events:none;
+    box-shadow:8px 0 24px var(--shadow);
+    transition:transform var(--fast),visibility var(--fast);
+  }
+  .stage[data-vp="mobile"] .mini .sak-side.open{transform:none;visibility:visible;pointer-events:auto}
+  .stage[data-vp="mobile"] .mini .sak-scrim.on{display:block;bottom:56px}
+  .stage[data-vp="mobile"] .mini .sak-menu-btn{display:inline-flex !important}
+  .stage[data-vp="mobile"] .mini .sak-head .sp{width:100%}
+  .stage[data-vp="mobile"] .mini .sak-head .sp .sak-btn{flex:1}
+  .note{font-size:13px;color:var(--hint)}
+  .sak-menu-btn{display:none}
+  dialog.sak-modal{border:0;padding:0;background:none;max-width:none}
+  dialog.sak-modal::backdrop{background:var(--overlay)}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div>
+    <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--hint);font-weight:700">Sleek Admin Kit · live demo</div>
+    <h1 style="margin:8px 0">Drawers, popups &amp; responsive shell</h1>
+    <p class="sub">Everything below is clickable. Open the sheets, trigger the confirm, then flip the viewport switcher to see tablet vs mobile.</p>
+  </div>
+
+  <!-- 1 DRAWERS -->
+  <div class="card">
+    <h2>1 · Drawers (right sheets)</h2>
+    <p class="sub">The primary edit surface. 580px default · <kbd>lg</kbd> 700px for collection settings · <kbd>xl</kbd> 850px for wide forms · <kbd>sm</kbd> 460px reserved for confirms.</p>
+    <div class="row">
+      <button class="sak-btn" data-open="d-new">+ New record (580)</button>
+      <button class="sak-btn outline" data-open="d-settings">Collection settings (lg · colored)</button>
+      <button class="sak-btn secondary" data-open="d-wide">Wide form (xl)</button>
+    </div>
+    <p class="note">Try: overlay-click or <kbd>Esc</kbd> to close. Tick “unsaved changes” inside, then close — a confirm intercepts, exactly like the source.</p>
+  </div>
+
+  <!-- 2 POPUPS -->
+  <div class="card">
+    <h2>2 · Popups (centered)</h2>
+    <p class="sub">Only two uses: destructive confirms and file previews. Same sheet component, <kbd>center</kbd> mode.</p>
+    <div class="row">
+      <button class="sak-btn danger" data-open="p-confirm">Delete collection…</button>
+      <button class="sak-btn outline" data-open="p-preview">File preview…</button>
+    </div>
+  </div>
+
+  <!-- 3 EXPANDING VIEWS -->
+  <div class="card">
+    <h2>3 · Expanding views (accordions)</h2>
+    <p class="sub">What opens when “settings” is clicked inside a collection: stacked bordered cards, active one lifts with a shadow.</p>
+    <div class="sak-accs" id="accs">
+      <div class="sak-acc open">
+        <button class="sak-acc-h"><span>✉</span><span style="flex:1;text-align:left">Password auth</span></button>
+        <div class="sak-acc-b"><label class="sak-field"><span>Min length</span><input value="8"></label></div>
+      </div>
+      <div class="sak-acc">
+        <button class="sak-acc-h"><span>◐</span><span style="flex:1;text-align:left">OTP + MFA</span></button>
+        <div class="sak-acc-b" hidden><label class="sak-field"><span>OTP length</span><input value="6"></label></div>
+      </div>
+      <div class="sak-acc">
+        <button class="sak-acc-h"><span>🔑</span><span style="flex:1;text-align:left">OAuth2 providers</span></button>
+        <div class="sak-acc-b" hidden><span class="sak-pill info">Google</span> <span class="sak-pill info">GitHub</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 RESPONSIVE -->
+  <div class="card">
+    <h2>4 · Responsive shell: desktop → tablet → mobile</h2>
+    <p class="sub">Switch the stage width. Same markup, three behaviors — no page reload.</p>
+    <div class="bar">
+      <div class="seg" id="vpseg">
+        <button data-vp="desktop" class="on">Desktop · full</button>
+        <button data-vp="tablet">Tablet · 820</button>
+        <button data-vp="mobile">Mobile · 390</button>
+      </div>
+      <span class="note" id="vpnote">Desktop: 75px rail + 235px sidebar + full actions row.</span>
+    </div>
+    <div style="height:12px"></div>
+    <div class="stage" data-vp="desktop" id="stage">
+      <div class="stage-frame">
+        <div class="sak sak-layout mini" id="minishell">
+          <aside class="sak-rail">
+            <button class="sak-rail-item on" type="button" title="Collections">▦</button>
+            <button class="sak-rail-item" type="button" title="Logs">◔</button>
+            <button class="sak-rail-item" type="button" title="Settings">⚙</button>
+          </aside>
+          <aside class="sak-side" id="miniside">
+            <div class="sak-side-title">Collections</div>
+            <button class="sak-side-item on" type="button"><span>●</span><span class="t">posts</span></button>
+            <button class="sak-side-item" type="button"><span>●</span><span class="t">users</span></button>
+            <button class="sak-side-item" type="button"><span>●</span><span class="t">_superusers</span></button>
+          </aside>
+          <main class="sak-main">
+            <div class="row" style="margin-bottom:10px">
+              <button class="sak-btn secondary sm sak-menu-btn" type="button" id="menubtn" aria-expanded="false" aria-controls="miniside">☰ Menu</button>
+              <nav class="sak-crumbs" style="margin:0"><span class="c">Collections</span><span class="c">posts</span></nav>
+            </div>
+            <div class="sak-head">
+              <label class="sak-field" style="margin:0;flex:1;min-width:180px"><span>Filter</span><input value='status = "active"'></label>
+              <span class="sp"><button class="sak-btn outline sm" type="button">API</button><button class="sak-btn sm" type="button">+ New</button></span>
+            </div>
+            <div class="sak-tblwrap"><table class="sak-tbl">
+              <thead><tr><th>name</th><th>status</th><th class="r">created</th><th></th></tr></thead>
+              <tbody>
+                <tr class="clickable"><td class="mono">hello-world</td><td><span class="sak-pill ok">active</span></td><td class="r">2026-04-09</td><td>→</td></tr>
+                <tr class="clickable"><td class="mono">second-post</td><td><span class="sak-pill info">draft</span></td><td class="r">2026-04-08</td><td>→</td></tr>
+              </tbody>
+            </table></div>
+          </main>
+          <button type="button" class="sak-scrim" id="miniscrim" aria-label="Close menu" hidden></button>
+        </div>
+      </div>
+    </div>
+    <p class="note">Desktop ≥900px: full chrome. Tablet ~820px: sidebar narrows to 200px. Mobile 390px: icon rail moves to a bottom bar, page sidebar is a left drawer (☰ / scrim / Esc / item tap to close), sheets go full-width.</p>
+  </div>
+</div>
+
+<!-- DRAWER: new record -->
+<div class="sak sak-overlay" id="d-new" hidden>
+  <div class="sak-sheet" role="dialog" aria-modal="true" aria-label="New record">
+    <div class="sak-sheet-h"><strong style="flex:1">New record · posts</strong><button class="sak-btn sm hint" data-close>✕</button></div>
+    <div class="sak-sheet-b">
+      <label class="sak-field req"><span>Title</span><input placeholder="Hello world"></label>
+      <label class="sak-field"><span>Slug</span><input value="hello-world"></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dirty"> <span class="note">Simulate unsaved changes (close will confirm)</span></label>
+    </div>
+    <div class="sak-sheet-f"><button class="sak-btn hint" data-close>Cancel</button><button class="sak-btn" data-close>Save</button></div>
+  </div>
+</div>
+
+<!-- DRAWER: collection settings (lg + colored header + tabs + accordions) -->
+<div class="sak sak-overlay" id="d-settings" hidden>
+  <div class="sak-sheet lg colored" role="dialog" aria-modal="true" aria-label="Edit collection">
+    <div class="sak-sheet-h" style="flex-wrap:wrap">
+      <strong style="flex:1">Edit collection</strong><button class="sak-btn sm hint" data-close>✕</button>
+      <div class="sak-tabs" style="flex-basis:100%;margin:10px 0 0"><button class="sak-tab on">Fields</button><button class="sak-tab">API Rules</button><button class="sak-tab">Options</button></div>
+    </div>
+    <div class="sak-sheet-b">
+      <label class="sak-field req"><span>Name</span><input value="posts"></label>
+      <div class="sak-accs">
+        <div class="sak-acc open"><button class="sak-acc-h"><span>✉</span><span style="flex:1;text-align:left">Password auth</span></button><div class="sak-acc-b"><label class="sak-field"><span>Min length</span><input value="8"></label></div></div>
+        <div class="sak-acc"><button class="sak-acc-h"><span>◐</span><span style="flex:1;text-align:left">OTP + MFA</span></button><div class="sak-acc-b" hidden>…</div></div>
+      </div>
+    </div>
+    <div class="sak-sheet-f"><button class="sak-btn hint" data-close>Cancel</button><button class="sak-btn">Save changes</button></div>
+  </div>
+</div>
+
+<!-- DRAWER: wide -->
+<div class="sak sak-overlay" id="d-wide" hidden>
+  <div class="sak-sheet xl" role="dialog" aria-modal="true" aria-label="Wide form">
+    <div class="sak-sheet-h"><strong style="flex:1">Wide form (xl 850)</strong><button class="sak-btn sm hint" data-close>✕</button></div>
+    <div class="sak-sheet-b"><div class="sak-grid"><label class="sak-field"><span>App name</span><input value="My project"></label><label class="sak-field"><span>App URL</span><input value="https://example.com"></label></div></div>
+    <div class="sak-sheet-f"><button class="sak-btn hint" data-close>Cancel</button><button class="sak-btn" data-close>Save</button></div>
+  </div>
+</div>
+
+<!-- POPUP: confirm -->
+<div class="sak sak-overlay center" id="p-confirm" hidden>
+  <div class="sak-sheet sm" role="alertdialog" aria-modal="true" aria-label="Confirm delete">
+    <div class="sak-sheet-h"><strong style="flex:1"></strong><button class="sak-btn sm hint" data-close>✕</button></div>
+    <div class="sak-sheet-b"><h4 class="sak-confirm-t">Do you really want to delete collection “posts” and all its records?</h4></div>
+    <div class="sak-sheet-f"><button class="sak-btn hint" data-close>No</button><button class="sak-btn danger" data-close>Yes</button></div>
+  </div>
+</div>
+
+<!-- POPUP: preview -->
+<div class="sak sak-overlay center" id="p-preview" hidden>
+  <div class="sak-sheet sm" role="dialog" aria-modal="true" aria-label="File preview">
+    <div class="sak-sheet-h"><strong style="flex:1">avatar.png</strong><button class="sak-btn sm hint" data-close>✕</button></div>
+    <div class="sak-sheet-b" style="display:flex"><svg viewBox="0 0 200 120" style="width:100%;border-radius:4px;background:var(--alt1)"><circle cx="100" cy="55" r="28" fill="var(--alt3)"/><rect x="60" y="92" width="80" height="10" rx="5" fill="var(--alt3)"/></svg></div>
+    <div class="sak-sheet-f"><button class="sak-btn hint" data-close>Close</button><button class="sak-btn secondary" data-close>Open in new tab</button></div>
+  </div>
+</div>
+
+<script>
+  const dirty = () => document.getElementById('dirty')?.checked;
+  function open(id){ document.getElementById(id).hidden = false; }
+  function close(el){
+    if (dirty() && (el.id === 'd-new')) {
+      if (!confirm('You have unsaved changes. Close anyway?')) return;
+      document.getElementById('dirty').checked = false;
+    }
+    el.hidden = true;
+  }
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+  document.querySelectorAll('.sak-overlay').forEach(o => {
+    o.addEventListener('click', e => { if (e.target === o) close(o); });
+    o.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => close(o)));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    closeSide();
+    document.querySelectorAll('.sak-overlay:not([hidden])').forEach(close);
+  });
+  document.querySelectorAll('#accs .sak-acc-h, #d-settings .sak-acc-h').forEach(h => h.addEventListener('click', () => {
+    const acc = h.parentElement, body = acc.querySelector('.sak-acc-b');
+    const open = acc.classList.toggle('open'); if (body) body.hidden = !open;
+  }));
+  document.querySelectorAll('.sak-tab').forEach(t => t.addEventListener('click', () => {
+    t.parentElement.querySelectorAll('.sak-tab').forEach(x => x.classList.remove('on')); t.classList.add('on');
+  }));
+  const stage = document.getElementById('stage'), note = document.getElementById('vpnote');
+  const notes = {
+    desktop: 'Desktop: 75px rail + 235px sidebar + full actions row.',
+    tablet: 'Tablet: sidebar narrows to 200px, tighter padding, table scrolls internally.',
+    mobile: 'Mobile: icon rail → bottom bar; page sidebar is a left drawer (close via ☰, scrim, Esc, or a nav item).'
+  };
+  document.querySelectorAll('#vpseg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#vpseg button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    stage.dataset.vp = b.dataset.vp; note.textContent = notes[b.dataset.vp];
+    closeSide();
+  }));
+
+  const side = document.getElementById('miniside');
+  const scrim = document.getElementById('miniscrim');
+  const menuBtn = document.getElementById('menubtn');
+  function setSide(open) {
+    side.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (scrim) {
+      scrim.hidden = !open;
+      scrim.classList.toggle('on', open);
+    }
+  }
+  function closeSide() { setSide(false); }
+  function toggleSide() { setSide(!side.classList.contains('open')); }
+  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSide(); });
+  scrim.addEventListener('click', closeSide);
+  side.querySelectorAll('.sak-side-item').forEach((item) => item.addEventListener('click', closeSide));
+</script>
+</body>
+</html>

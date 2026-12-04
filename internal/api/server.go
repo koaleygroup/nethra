@@ -21,6 +21,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/events"
 	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/model"
+	"github.com/koaleygroup/nethra/internal/ui"
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
@@ -57,7 +58,12 @@ func (s *HTTP) Handler() http.Handler {
 	protected.HandleFunc("POST /api/v1/discovery/refresh", s.refresh)
 	protected.HandleFunc("GET /api/v1/events", s.events)
 	protected.HandleFunc("GET /api/v1/events/stream", s.stream)
+	pages := ui.Handler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" || r.URL.Path == "/ui" || strings.HasPrefix(r.URL.Path, "/ui/") {
+			pages.ServeHTTP(w, r)
+			return
+		}
 		if r.URL.Path == "/api/v1/health" || r.URL.Path == "/api/v1/version" {
 			mux.ServeHTTP(w, r)
 			return

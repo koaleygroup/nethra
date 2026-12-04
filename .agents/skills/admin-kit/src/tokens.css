@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Ubuntu+Mono&display=swap');
+
+:root {
+  --font: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Ubuntu Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --primary: #1a1a24;
+  --body: #f8f9fa;
+  --base: #ffffff;
+  --alt1: #e3e8ed;
+  --alt2: #d7dde3;
+  --alt3: #c9d0da;
+  --alt4: #a5b0c0;
+  --hint: #617079;
+  --disabled: #a0a6ac;
+
+  --info: #5499e8;   --infoAlt: #cee2f8;
+  --success: #32ad84; --successAlt: #c4eedc;
+  --danger: #e34562;  --dangerAlt: #f7cad2;
+  --warning: #ff944d; --warningAlt: #ffd4b8;
+
+  --overlay: rgba(53, 71, 104, 0.28);
+  --tooltip: rgba(0, 0, 0, 0.85);
+  --shadow: rgba(0, 0, 0, 0.06);
+
+  --fs: 14.5px; --fs-xs: 12px; --fs-sm: 13px; --fs-lg: 15px; --fs-xl: 16px;
+  --lh: 22px; --lh-sm: 16px;
+  --inputH: 34px; --btnH: 40px; --btnH-sm: 30px;
+  --gap: 30px; --gap-sm: 20px; --gap-xs: 15px;
+  --railW: 75px; --sideW: 235px;
+  --radius: 4px; --radius-lg: 12px;
+  --fast: 150ms; --tap: 70ms; --enter: 250ms;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --body: #12141a; --base: #1b1e27;
+    --primary: #e8eaf0;
+    --alt1: #262b38; --alt2: #323948; --alt3: #455063; --alt4: #66708a;
+    --hint: #9aa3b5; --disabled: #5b6378;
+    --infoAlt: #1e3a5c; --successAlt: #123f33; --dangerAlt: #57222d; --warningAlt: #57351a;
+    --overlay: rgba(0, 0, 0, 0.55);
+    --tooltip: rgba(255, 255, 255, 0.92);
+    --shadow: rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --body: #12141a; --base: #1b1e27;
+  --primary: #e8eaf0;
+  --alt1: #262b38; --alt2: #323948; --alt3: #455063; --alt4: #66708a;
+  --hint: #9aa3b5; --disabled: #5b6378;
+  --infoAlt: #1e3a5c; --successAlt: #123f33; --dangerAlt: #57222d; --warningAlt: #57351a;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --tooltip: rgba(255, 255, 255, 0.92);
+  --shadow: rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}

@@ -86,6 +86,8 @@ nethra-hub
 
 `nethra` uses the daemon HTTP listener when `api.enabled` is true and the control socket otherwise. A non-loopback HTTP or hub bind requires a bearer token. `nethra-agent` never listens.
 
+When HTTP is enabled, `nethrad` and `nethra-hub` serve the admin UI at `/`. It is a client of `/api/v1` only. Paste the bearer token into the Token field when the listener is not on loopback.
+
 ARP sweeps need `CAP_NET_RAW`. Without it, neighbor-table discovery still runs and the sweep is reported as a warning.
 
 ### systemd

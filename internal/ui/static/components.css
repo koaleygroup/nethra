@@ -1,0 +1,302 @@
+/* Sleek Admin Kit — widgets. Import after tokens.css. No deps. */
+
+/* Cover .sak roots AND standalone .sak-* widgets (accordions/fields outside a shell). */
+.sak, .sak *,
+[class^="sak-"], [class*=" sak-"],
+[class^="sak-"] *, [class*=" sak-"] * { box-sizing: border-box; }
+.sak {
+  font-family: var(--font);
+  font-size: var(--fs);
+  line-height: var(--lh);
+  color: var(--primary);
+}
+
+/* ---------- shell ---------- */
+.sak-layout { display: flex; height: 100vh; width: 100%; background: var(--body); overflow: hidden; }
+.sak-rail {
+  width: var(--railW); flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center;
+  padding: var(--gap-sm) 0; gap: 12px;
+  background: var(--base); border-right: 1px solid var(--alt2);
+}
+.sak-rail-item {
+  width: 45px; height: 45px; border-radius: var(--radius-lg);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 22px; border: 2px solid transparent; cursor: pointer;
+  color: var(--primary); background: transparent;
+  transition: background var(--fast), border var(--fast);
+}
+.sak-rail-item:hover { background: var(--alt1); }
+.sak-rail-item.on { background: var(--base); border-color: var(--primary); }
+.sak-side {
+  width: var(--sideW); min-width: var(--sideW); flex-shrink: 0;
+  background: var(--base); border-right: 1px solid var(--alt2);
+  padding: 25px 0 var(--gap-sm); overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+.sak-side-title {
+  font-weight: 600; color: var(--hint); font-size: 16px;
+  padding: 0 var(--gap-xs); margin: var(--gap) 0 var(--gap-xs);
+}
+.sak-side-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  margin: 5px 0; padding: 3px 10px; min-height: var(--btnH);
+  border: 0; background: none; cursor: pointer; text-align: left;
+  color: var(--hint); font-size: var(--fs-xl); border-radius: var(--radius);
+  font-family: inherit;
+  transition: background var(--fast), color var(--fast);
+}
+.sak-side-item:hover, .sak-side-item.on { background: var(--alt1); color: var(--primary); }
+.sak-side-item .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sak-main { flex: 1; min-width: 0; overflow-y: auto; padding: 25px var(--gap) var(--gap-sm); }
+.sak-crumbs { display: flex; align-items: center; gap: 30px; color: var(--disabled); margin: 0 0 var(--gap); }
+.sak-crumbs .c { font-size: 20px; position: relative; }
+.sak-crumbs .c + .c::before { content: '/'; position: absolute; left: -20px; opacity: .4; }
+.sak-crumbs .c:last-child { color: var(--primary); }
+.sak-head { display: flex; align-items: center; gap: var(--gap-xs); flex-wrap: wrap; margin-bottom: var(--gap); }
+.sak-head .sp { margin-left: auto; display: inline-flex; gap: var(--gap-xs); }
+.sak-panel { background: var(--base); border-radius: var(--radius-lg); padding: 25px var(--gap); box-shadow: 0 1px 2px var(--shadow); }
+.sak-foot { display: flex; justify-content: flex-end; gap: 5px; padding: var(--gap-sm) var(--gap); color: var(--disabled); font-size: var(--fs-xs); }
+
+/* ---------- buttons ---------- */
+.sak-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: var(--btnH); padding: 5px 20px; border: 0; cursor: pointer;
+  font: 600 var(--fs)/1 var(--font); border-radius: var(--radius);
+  background: var(--primary); color: var(--body);
+  transition: opacity var(--fast), transform var(--tap);
+}
+.sak-btn:hover { opacity: .9; } .sak-btn:active { opacity: .8; }
+.sak-btn.outline { background: var(--base); border: 2px solid currentColor; color: var(--primary); }
+.sak-btn.secondary { background: var(--alt1); color: var(--primary); }
+.sak-btn.danger { background: var(--danger); color: #fff; }
+.sak-btn.hint { background: transparent; color: var(--hint); }
+.sak-btn.sm { min-height: var(--btnH-sm); padding: 2px 12px; font-size: var(--fs-sm); }
+.sak-btn.block { width: 100%; }
+.sak-btn.circle { border-radius: 50%; min-width: var(--btnH); padding: 0; }
+.sak-btn[disabled] { background: var(--alt1); color: var(--disabled); cursor: default; opacity: 1; }
+.sak-btn.loading { pointer-events: none; position: relative; color: transparent !important; }
+.sak-btn.loading::after {
+  content: '◌'; position: absolute; color: var(--hint); font-size: 20px;
+  animation: sak-spin .9s linear infinite;
+}
+@keyframes sak-spin { to { transform: rotate(360deg); } }
+
+/* ---------- fields (signature filled slab) ---------- */
+.sak-field { display: block; width: 100%; max-width: 100%; min-width: 0; margin-bottom: var(--gap); }
+.sak-field > span {
+  display: flex; gap: 5px; align-items: center;
+  font-weight: 600; font-size: var(--fs-sm); color: var(--hint);
+  background: var(--alt1); padding: 12px 15px 3px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  transition: background var(--fast), color var(--fast);
+}
+.sak-field > input, .sak-field > textarea, .sak-field > select {
+  display: block; width: 100%; max-width: 100%; min-width: 0; border: 0; outline: 0;
+  background: var(--alt1); color: var(--primary);
+  font: 400 var(--fs)/20px var(--font);
+  min-height: var(--inputH); padding: 2px 15px 8px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  transition: background var(--fast);
+}
+.sak-field > textarea { min-height: 80px; resize: vertical; padding-top: 6px; }
+.sak-field:focus-within > span, .sak-field:focus-within > input,
+.sak-field:focus-within > textarea, .sak-field:focus-within > select { background: var(--alt2); }
+.sak-field:focus-within > span { color: var(--primary); }
+.sak-field.req > span::after { content: '*'; color: var(--danger); margin-left: 2px; }
+.sak-field.err > span { color: var(--danger); }
+.sak-field.err > input { background: var(--dangerAlt); }
+.sak-help { font-size: var(--fs-sm); color: var(--hint); margin-top: 8px; }
+.sak-help.err { color: var(--danger); }
+
+/* toggle + checkbox */
+.sak-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.sak-toggle .tr { width: 40px; height: 24px; border-radius: 24px; background: var(--alt3); position: relative; transition: background var(--fast); flex-shrink: 0; }
+.sak-toggle .th { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left var(--fast); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.sak-toggle[aria-checked="true"] .tr { background: var(--success); }
+.sak-toggle[aria-checked="true"] .th { left: 20px; }
+
+/* ---------- pills / badges ---------- */
+.sak-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; min-height: 24px; border-radius: 15px;
+  font-size: var(--fs-sm); background: var(--alt2); color: var(--primary); white-space: nowrap;
+}
+.sak-pill.info { background: var(--infoAlt); }
+.sak-pill.ok { background: var(--successAlt); }
+.sak-pill.bad { background: var(--dangerAlt); }
+.sak-pill.warn { background: var(--warningAlt); }
+.sak-pill.dark { background: var(--primary); color: var(--body); }
+
+/* ---------- tabs ---------- */
+.sak-tabs { display: flex; gap: 10px; border-bottom: 2px solid var(--alt2); margin-bottom: var(--gap); }
+.sak-tab { position: relative; border: 0; background: none; cursor: pointer; padding: 10px; font: 400 var(--fs-lg)/var(--lh) var(--font); color: var(--hint); }
+.sak-tab:hover { color: var(--primary); }
+.sak-tab.on { color: var(--primary); }
+.sak-tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--primary); border-radius: var(--radius) var(--radius) 0 0; }
+
+/* ---------- tables ---------- */
+.sak-tblwrap { overflow-x: auto; border-bottom: 1px solid var(--alt2); margin: 0 calc(-1 * var(--gap)); padding: 0; }
+.sak-tbl { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: var(--fs); }
+.sak-tbl th { color: var(--hint); font-weight: 600; text-align: left; height: 50px; padding: 10px; border-bottom: 1px solid var(--alt2); user-select: none; white-space: nowrap; }
+.sak-tbl td { padding: 10px; border-bottom: 1px solid var(--alt2); height: 56px; vertical-align: middle; }
+.sak-tbl thead { position: sticky; top: 0; z-index: 2; }
+.sak-tbl tbody tr { background: var(--body); transition: background var(--fast); }
+.sak-tbl tbody tr:last-child td { border-bottom: 0; }
+.sak-tbl tr.clickable { cursor: pointer; }
+.sak-tbl tr.clickable:hover { background: var(--alt1); }
+.sak-tbl .r { text-align: right; } .sak-tbl .c { text-align: center; }
+.sak-tbl .mono { font-family: var(--mono); font-size: var(--fs-sm); }
+
+/* ---------- overlay sheet + dropdown + toast ---------- */
+.sak-overlay { position: fixed; inset: 0; z-index: 100; display: flex; background: var(--overlay); }
+.sak-overlay[hidden] { display: none !important; }
+.sak-sheet { margin-left: auto; width: 580px; max-width: 100%; height: 100%; background: var(--base); display: flex; flex-direction: column; box-shadow: -8px 0 24px var(--shadow); animation: sak-in var(--enter); }
+@keyframes sak-in { from { transform: translateX(24px); opacity: .5; } }
+.sak-sheet-h { display: flex; align-items: center; gap: 10px; padding: 23px var(--gap); }
+.sak-sheet-b { flex: 1; overflow-y: auto; padding: 5px var(--gap) var(--gap); }
+.sak-sheet-f { display: flex; justify-content: flex-end; gap: var(--gap-sm); padding: 23px var(--gap); border-top: 1px solid var(--alt2); }
+.sak-drop { position: absolute; min-width: 140px; max-width: 450px; background: var(--base); border: 1px solid var(--alt2); border-radius: var(--radius); padding: 5px; box-shadow: 0 4px 14px var(--shadow); z-index: 99; }
+.sak-drop button { display: flex; gap: 8px; align-items: center; width: 100%; border: 0; background: none; padding: 8px 10px; border-radius: var(--radius); cursor: pointer; font: 400 var(--fs)/var(--lh) var(--font); color: var(--primary); }
+.sak-drop button:hover { background: var(--alt1); }
+.sak-toast { background: var(--base); border: 1px solid var(--alt2); border-left: 4px solid var(--success); border-radius: 8px; padding: 10px 12px; box-shadow: 0 4px 14px var(--shadow); }
+.sak-toast.err { border-left-color: var(--danger); }
+
+/* ---------- accordion (expanding views: collection settings, mail, OTP, MFA) ---------- */
+.sak-acc {
+  border: 1px solid var(--alt2); border-radius: var(--radius); background: var(--base);
+  min-width: 0; max-width: 100%; overflow: hidden;
+  transition: box-shadow var(--fast), margin var(--fast);
+}
+.sak-acc + .sak-acc { margin-top: -1px; border-radius: 0; }
+.sak-acc:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.sak-acc:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.sak-acc.open { margin: var(--gap-xs) 0; border-radius: var(--radius); box-shadow: 0 1px 2px var(--shadow); }
+.sak-acc-h {
+  width: 100%; display: flex; align-items: center; gap: var(--gap-sm);
+  min-height: 52px; padding: 12px 20px; padding-right: 50px;
+  border: 0; background: none; cursor: pointer; position: relative;
+  font: 400 var(--fs)/var(--lh) var(--font); color: var(--primary); border-radius: inherit;
+}
+.sak-acc-h::after { content: '▾'; position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--hint); font-size: 18px; }
+.sak-acc.open > .sak-acc-h::after { content: '▴'; color: inherit; }
+.sak-acc-h:hover { background: var(--alt1); }
+.sak-acc.open > .sak-acc-h { background: var(--body); border-bottom: 1px solid var(--alt2); border-radius: var(--radius) var(--radius) 0 0; }
+.sak-acc-b { padding: 20px; min-width: 0; max-width: 100%; overflow: hidden; }
+.sak-acc-b > .sak-field:last-child { margin-bottom: 0; }
+.sak-accs { min-width: 0; max-width: 100%; }
+.sak-accs > .sak-acc.open { margin: var(--gap-xs) 0; }
+.sak-accs > .sak-acc.open + .sak-acc { border-radius: 0 0 var(--radius) var(--radius); }
+
+/* ---------- sheet sizes + popup + confirm + preview ---------- */
+.sak-sheet.sm { width: 460px; } .sak-sheet.lg { width: 700px; } .sak-sheet.xl { width: 850px; }
+.sak-overlay.center { align-items: center; justify-content: center; padding: 10px; }
+.sak-overlay.center .sak-sheet { margin: 0; height: auto; max-height: 100%; border-radius: var(--radius); }
+.sak-overlay.center .sak-sheet-f { background: var(--body); border-radius: 0 0 var(--radius) var(--radius); }
+.sak-sheet.colored .sak-sheet-h { background: var(--body); border-bottom: 1px solid var(--alt1); }
+.sak-confirm-t { text-align: center; font-size: 18px; margin: 0; word-break: break-word; }
+.sak-preview-img { max-width: 100%; border-radius: var(--radius) var(--radius) 0 0; align-self: flex-start; margin: auto; }
+.sak-tip { position: relative; }
+.sak-tip:hover::after {
+  content: attr(data-tip); position: absolute; z-index: 999; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  background: var(--tooltip); color: var(--base); font-size: var(--fs-sm); line-height: var(--lh-sm);
+  padding: 3px 8px; border-radius: var(--radius); white-space: pre-line; max-width: 275px; pointer-events: none;
+}
+
+/* ---------- misc: skeleton, empty, search, bulkbar ---------- */
+.sak-skel { height: 12px; border-radius: var(--radius); background: linear-gradient(90deg, var(--alt1) 8%, var(--body) 18%, var(--alt1) 33%); background-size: 200% 100%; animation: sak-shine 1s linear infinite; }
+@keyframes sak-shine { to { background-position: -200% 0; } }
+.sak-empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-sm); color: var(--hint); text-align: center; padding: 40px 20px; }
+.sak-empty .ic { font-size: 50px; opacity: .3; line-height: 1; }
+.sak-search { display: flex; gap: 8px; margin-bottom: var(--gap-sm); }
+.sak-bulk { display: flex; align-items: center; gap: 10px; background: var(--base); border: 1px solid var(--alt2); border-radius: 10px; padding: 10px 14px; box-shadow: 0 4px 14px var(--shadow); animation: sak-in var(--enter); }
+.sak-grid { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.sak-grid > * { flex: 1 1 220px; min-width: 0; }
+
+@media (max-width: 900px) {
+  .sak-side { width: 200px; min-width: 200px; }
+  .sak-main { padding: 20px 16px; }
+  .sak-tblwrap { margin: 0 -16px; }
+}
+/* ---------- narrow: icon rail → bottom bar; page sidebar → left drawer ---------- */
+.sak-menu-btn { display: none; }
+.sak-scrim { display: none; }
+@media (max-width: 720px) {
+  .sak-layout {
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  /* Icon rail becomes a bottom tab bar (thumb-friendly on phones). */
+  .sak-rail {
+    order: 2;
+    width: 100%;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+    padding: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-right: 0;
+    border-top: 1px solid var(--alt2);
+    z-index: 70;
+  }
+  .sak-rail-item { width: 44px; height: 44px; font-size: 20px; }
+
+  /*
+   * Page sidebar is a fixed drawer. Collapse its flex box to 0 so it does not
+   * steal column space; size comes from top/left/bottom/width while fixed.
+   */
+  .sak-side {
+    order: 0;
+    position: fixed;
+    z-index: 60;
+    top: 0;
+    left: 0;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    width: min(300px, 84vw);
+    min-width: 0;
+    max-width: 84vw;
+    height: auto;
+    margin: 0;
+    border-right: 1px solid var(--alt2);
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform var(--fast), visibility var(--fast);
+    box-shadow: 8px 0 24px var(--shadow);
+  }
+  .sak-side.open {
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .sak-main {
+    order: 1;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .sak-menu-btn { display: inline-flex !important; }
+  .sak-crumbs { gap: 22px; } .sak-crumbs .c { font-size: 17px; }
+  .sak-crumbs .c + .c::before { left: -16px; }
+  .sak-head .sp { width: 100%; } .sak-head .sp .sak-btn { flex: 1; }
+  .sak-sheet { width: 100% !important; }
+
+  /* Scrim sits above content, below drawer; stops above the bottom rail. */
+  .sak-scrim.on {
+    display: block;
+    position: fixed;
+    inset: 0 0 calc(56px + env(safe-area-inset-bottom, 0px)) 0;
+    z-index: 55;
+    background: var(--overlay);
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sak *, .sak *::before, .sak *::after { animation: none !important; transition: none !important; }
+}

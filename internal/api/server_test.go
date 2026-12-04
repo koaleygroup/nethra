@@ -32,8 +32,15 @@ func TestHTTPAuthDevicesAndStream(t *testing.T) {
 	srv := &HTTP{Token: "secret", Querier: &control.Inventory{DB: store, Role: "daemon", Version: "test"}, Bus: bus}
 	handler := srv.Handler()
 
-	health := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+	home := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, home)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "sak-layout") {
+		t.Fatalf("ui = %d %s", rec.Code, rec.Body.String())
+	}
+
+	health := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, health)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("health = %d", rec.Code)

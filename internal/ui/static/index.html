@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nethra</title>
+<link rel="stylesheet" href="/ui/tokens.css">
+<link rel="stylesheet" href="/ui/components.css">
+<style>
+  body { margin: 0; background: var(--body); color: var(--primary); }
+  .empty { color: var(--hint); padding: 28px 0; }
+  .sak-main .meta { color: var(--hint); font-size: 13px; margin: 0 0 14px; }
+  #toast { position: fixed; right: 16px; bottom: 16px; z-index: 120; }
+</style>
+</head>
+<body>
+<div class="sak sak-layout">
+  <aside class="sak-rail">
+    <button class="sak-rail-item on" type="button" data-page="devices" title="Devices">▦</button>
+    <button class="sak-rail-item" type="button" data-page="events" title="Events">◔</button>
+    <button class="sak-rail-item" type="button" data-page="networks" title="Networks">⌁</button>
+    <button class="sak-rail-item" type="button" data-page="agents" title="Agents" id="agents-nav" hidden>◎</button>
+    <span style="flex:1"></span>
+    <button class="sak-rail-item" type="button" id="theme" title="Theme">◐</button>
+  </aside>
+  <aside class="sak-side" id="side">
+    <div class="sak-side-title" id="side-title">Devices</div>
+    <button class="sak-side-item on" type="button" data-filter="all"><span>●</span><span class="t">All</span></button>
+    <button class="sak-side-item" type="button" data-filter="online"><span>●</span><span class="t">Online</span></button>
+    <button class="sak-side-item" type="button" data-filter="offline"><span>●</span><span class="t">Offline</span></button>
+  </aside>
+  <main class="sak-main">
+    <div class="sak-head">
+      <button class="sak-btn secondary sm sak-menu-btn" type="button" id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button>
+      <nav class="sak-crumbs"><span class="c" id="crumb">Devices</span></nav>
+      <label class="sak-field" style="margin:0;min-width:180px;flex:1"><span>Search</span><input id="search" placeholder="hostname, IP, or MAC"></label>
+      <label class="sak-field" style="margin:0;min-width:160px"><span>Token</span><input id="token" type="password" autocomplete="off" placeholder="bearer token"></label>
+      <span class="sp">
+        <button class="sak-btn outline sm" type="button" id="refresh">Refresh</button>
+      </span>
+    </div>
+    <p class="meta" id="summary"></p>
+    <div id="view"></div>
+  </main>
+  <button type="button" class="sak-scrim" id="scrim" aria-label="Close menu" hidden></button>
+</div>
+
+<div class="sak sak-overlay" id="drawer" hidden>
+  <div class="sak-sheet lg" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="sak-sheet-h">
+      <strong id="drawer-title" style="flex:1">Device</strong>
+      <button class="sak-btn sm hint" type="button" data-close>✕</button>
+    </div>
+    <div class="sak-sheet-b" id="drawer-body"></div>
+    <div class="sak-sheet-f">
+      <button class="sak-btn danger hint" type="button" id="delete">Delete</button>
+      <span style="flex:1"></span>
+      <button class="sak-btn hint" type="button" data-close>Cancel</button>
+      <button class="sak-btn" type="button" id="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="sak sak-overlay center" id="confirm" hidden>
+  <div class="sak-sheet sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="sak-sheet-h"><strong id="confirm-title">Delete device</strong></div>
+    <div class="sak-sheet-b"><p id="confirm-text">This removes the device and its sessions from this database.</p></div>
+    <div class="sak-sheet-f">
+      <button class="sak-btn hint" type="button" data-close>Cancel</button>
+      <button class="sak-btn danger" type="button" id="confirm-yes">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+<script src="/ui/app.js"></script>
+</body>
+</html>

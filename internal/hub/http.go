@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/koaleygroup/nethra/internal/model"
+	"github.com/koaleygroup/nethra/internal/ui"
 )
 
 // Push is one catch-up or live batch from an agent.
@@ -126,6 +127,13 @@ func Handler(db *DB, token string) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"devices": devices})
 	})
+	mux.HandleFunc("GET /api/v1/devices/{id}/sessions", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(r, token) {
+			unauthorized(w)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"sessions": []model.Session{}})
+	})
 	mux.HandleFunc("GET /api/v1/devices/{id}/history", func(w http.ResponseWriter, r *http.Request) {
 		if !allowed(r, token) {
 			unauthorized(w)
@@ -194,7 +202,14 @@ func Handler(db *DB, token string) http.Handler {
 		}
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "accepted"})
 	})
-	return mux
+	pages := ui.Handler()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" || r.URL.Path == "/ui" || strings.HasPrefix(r.URL.Path, "/ui/") {
+			pages.ServeHTTP(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func allowed(r *http.Request, token string) bool {
