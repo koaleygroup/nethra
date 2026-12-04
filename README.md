@@ -140,9 +140,37 @@ docker compose logs -f hub agent
 Notes:
 
 - Both containers use `network_mode: host` so discovery reaches your LAN.
+- There is no Compose `ports:` mapping. With host networking, the hub binds
+  directly on the host at `hub.host:hub.port` from `configs/docker/hub.yaml`
+  (default `0.0.0.0:8788`).
 - Both containers add `CAP_NET_RAW` for ARP and related discovery probes.
 - The agent pushes to `http://127.0.0.1:8788` (hub API) using `uplink`.
 - Change `hub.token` and matching `uplink.token` before exposing beyond localhost.
+
+Hub bind examples (edit YAML, then restart):
+
+```yaml
+# Local-only (host machine only)
+hub:
+  host: 127.0.0.1
+  port: 8788
+
+# LAN-exposed (reachable from other machines)
+hub:
+  host: 0.0.0.0
+  port: 8788
+```
+
+If you change the hub port, also update the agent uplink URL:
+
+```yaml
+uplink:
+  url: http://127.0.0.1:8789
+```
+
+```bash
+docker compose up -d --build
+```
 
 ---
 
