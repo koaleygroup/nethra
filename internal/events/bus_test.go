@@ -15,7 +15,7 @@ func TestDurableHandlerSeesEveryEvent(t *testing.T) {
 
 func TestFullSubscriberDropsNewest(t *testing.T) {
 	bus := NewBus()
-	_ = bus.Subscribe(1)
+	_, _ = bus.Subscribe(1)
 	bus.Publish(Event{Type: "device.joined"})
 	bus.Publish(Event{Type: "device.left"})
 	if bus.Dropped() != 1 {

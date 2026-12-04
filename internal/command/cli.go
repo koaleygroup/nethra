@@ -10,10 +10,13 @@ import (
 )
 
 type cliFlags struct {
-	common   commonFlags
-	repeat   int
-	interval time.Duration
-	output   string
+	common    commonFlags
+	repeat    int
+	interval  time.Duration
+	output    string
+	daemon    bool
+	online    bool
+	eventType string
 }
 
 // NewCLI builds the nethra command line.
@@ -24,15 +27,17 @@ func NewCLI() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "nethra",
 		Short: "Scan this machine or query a Nethra daemon",
-		Long: `nethra prints discovery snapshots for this machine.
-A later build will also query a running nethrad, through its HTTP listener when that is on and through the local control socket when HTTP is off.
+		Long: `nethra prints discovery snapshots for this machine, and queries a running nethrad.
+Queries use the HTTP listener when api.enabled is on and the local control socket when it is off.
 
-Scan output goes to the console. One run prints one snapshot, or several when --repeat is set.`,
+Scan output goes to the console. One run prints one snapshot, or several when --repeat is set.
+nethra scan --daemon asks the running daemon to refresh instead of scanning locally.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
 		},
 	}
 	bindCommon(cmd, &flags.common)
+	cmd.PersistentFlags().StringVar(&flags.output, "output", "text", "output format: text or json")
 
 	scan := &cobra.Command{
 		Use:   "scan",
@@ -49,14 +54,17 @@ Scan output goes to the console. One run prints one snapshot, or several when --
 			}
 			ctx, cancel := notifyContext()
 			defer cancel()
+			if flags.daemon {
+				return flags.refresh(cmd, cfg)
+			}
 			return runScan(ctx, cfg, flags.repeat, flags.interval, flags.output, cmd.OutOrStdout())
 		},
 	}
 	scan.Flags().IntVar(&flags.repeat, "repeat", 1, "number of snapshots to print")
 	scan.Flags().DurationVar(&flags.interval, "interval", 0, "pause between snapshots when repeat is greater than 1")
-	scan.Flags().StringVar(&flags.output, "output", "text", "output format: text or json")
+	scan.Flags().BoolVar(&flags.daemon, "daemon", false, "ask the running daemon to refresh")
 
-	cmd.AddCommand(scan, configCommand(flags.load), versionCommand("nethra"))
+	cmd.AddCommand(scan, flags.devicesCommand(), flags.deviceCommand(), flags.eventsCommand(), flags.interfacesCommand(), flags.statusCommand(), configCommand(flags.load), versionCommand("nethra"))
 	cmd.Version = version.Version
 	cmd.SetVersionTemplate("nethra {{ .Version }}\n")
 	prepare(cmd)

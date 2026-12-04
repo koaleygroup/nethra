@@ -109,6 +109,7 @@ type APIConfig struct {
 	Enabled bool
 	Host    string
 	Port    int
+	Token   string
 }
 
 // UplinkConfig points an agent at nethra-hub.
@@ -213,6 +214,9 @@ func (c Config) Validate() error {
 	}
 	if c.API.Port < 1 || c.API.Port > 65535 {
 		errs = append(errs, errors.New("api.port must be between 1 and 65535"))
+	}
+	if c.API.Enabled && !LoopbackHost(c.API.Host) && strings.TrimSpace(c.API.Token) == "" {
+		errs = append(errs, errors.New("api.token is required when api.host is not loopback"))
 	}
 	if c.Uplink.Enabled && strings.TrimSpace(c.Uplink.URL) == "" {
 		errs = append(errs, errors.New("uplink.url is required when uplink is enabled"))
@@ -368,6 +372,7 @@ func decode(v *viper.Viper) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	cfg.API.Token = stringOr(v, "api.token", "")
 
 	cfg.Uplink.Enabled, err = boolOr(v, "uplink.enabled", false)
 	if err != nil {
@@ -790,6 +795,9 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_API_PORT", apply: func(cfg *Config, value string) error {
 		return envInt(&cfg.API.Port)(cfg, value)
+	}},
+	{key: "NETHRA_API_TOKEN", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.API.Token)(cfg, value)
 	}},
 	{key: "NETHRA_UPLINK_ENABLED", apply: func(cfg *Config, value string) error {
 		return envBool(&cfg.Uplink.Enabled)(cfg, value)

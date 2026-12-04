@@ -8,7 +8,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/koaleygroup/nethra/internal/agent"
+	"github.com/koaleygroup/nethra/internal/api"
 	"github.com/koaleygroup/nethra/internal/config"
+	"github.com/koaleygroup/nethra/internal/control"
 	"github.com/koaleygroup/nethra/internal/daemon"
 	"github.com/koaleygroup/nethra/internal/logging"
 	"github.com/koaleygroup/nethra/internal/storage"
@@ -106,6 +108,21 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 	eng, err := newEngine(log, cfg, store)
 	if err != nil {
 		return err
+	}
+	inv := &control.Inventory{DB: store, Role: "daemon", Version: version.Version, OnRefresh: eng.Refresh}
+	eng.Services = append(eng.Services, agent.Service{
+		Name: "control",
+		Run:  (&control.Socket{Path: cfg.Control.Socket, Querier: inv}).Serve,
+	})
+	if cfg.API.Enabled {
+		eng.Services = append(eng.Services, agent.Service{
+			Name: "http",
+			Run: (&api.HTTP{
+				Addr: cfg.APIAddress(), Token: cfg.API.Token,
+				RequireToken: !config.LoopbackHost(cfg.API.Host),
+				Querier:      inv, Bus: eng.Events,
+			}).Serve,
+		})
 	}
 	if f.once {
 		snap, err := eng.Once(ctx)

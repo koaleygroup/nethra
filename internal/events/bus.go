@@ -48,18 +48,31 @@ func (b *Bus) SubscribeDurable(fn func(Event)) {
 }
 
 // Subscribe returns a buffered channel. A full buffer drops the new event.
-func (b *Bus) Subscribe(buffer int) <-chan Event {
+// Cancel removes the subscriber so a disconnected client is not retained.
+func (b *Bus) Subscribe(buffer int) (<-chan Event, func()) {
 	if buffer < 1 {
 		buffer = 1
 	}
 	sub := &subscriber{ch: make(chan Event, buffer)}
+	cancel := func() {}
 	if b == nil {
-		return sub.ch
+		return sub.ch, cancel
 	}
 	b.mu.Lock()
 	b.subs = append(b.subs, sub)
 	b.mu.Unlock()
-	return sub.ch
+	cancel = func() {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		kept := b.subs[:0]
+		for _, item := range b.subs {
+			if item != sub {
+				kept = append(kept, item)
+			}
+		}
+		b.subs = kept
+	}
+	return sub.ch, cancel
 }
 
 // Publish copies the event, assigns an id when needed, and delivers it.

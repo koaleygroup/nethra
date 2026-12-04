@@ -188,13 +188,11 @@ func logStartup(log *slog.Logger, role string, cfg config.Config, source string)
 	switch role {
 	case "daemon":
 		if cfg.API.Enabled {
-			log.Warn("http is enabled; the listener ships in a later build", "addr", cfg.APIAddress())
-			if !config.LoopbackHost(cfg.API.Host) {
-				log.Warn("http host is not loopback; authentication is not built yet", "host", cfg.API.Host)
-			}
+			log.Info("http listener", "addr", cfg.APIAddress())
 		} else {
 			log.Info("http listener off")
 		}
+		log.Info("control socket", "path", cfg.Control.Socket)
 	case "agent":
 		log.Info("http listener off")
 	}
@@ -274,6 +272,7 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 		Log:      log,
 		Interval: cfg.Network.Discovery.InterfaceRefresh,
 		Source:   source,
+		Events:   bus,
 		OnSnapshot: func(snap network.Snapshot) {
 			if store == nil {
 				return

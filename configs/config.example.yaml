@@ -51,9 +51,11 @@ presence:
 
 api:
   # nethrad only. nethra-agent does not serve HTTP.
+  # A non-loopback host requires a token.
   enabled: false
   host: 127.0.0.1
   port: 8787
+  token: ""
 
 uplink:
   # Future client for nethra-hub. Discovery continues while this is off

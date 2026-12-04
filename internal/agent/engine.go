@@ -10,9 +10,11 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/koaleygroup/nethra/internal/discovery"
+	"github.com/koaleygroup/nethra/internal/events"
 	"github.com/koaleygroup/nethra/internal/network"
 )
 
@@ -29,7 +31,11 @@ type Engine struct {
 	Interval   time.Duration
 	Services   []Service
 	Discovery  *discovery.Runner
+	Events     *events.Bus
 	OnSnapshot func(network.Snapshot)
+
+	refreshOnce sync.Once
+	refresh     chan struct{}
 }
 
 // Once takes a single snapshot.
@@ -89,11 +95,16 @@ func (e *Engine) Watch(ctx context.Context) error {
 	e.startServices(ctx)
 	ticker := time.NewTicker(e.Interval)
 	defer ticker.Stop()
+	refresh := e.refreshCh()
 	for {
 		select {
 		case <-ctx.Done():
 			e.logger().Info("stopping")
 			return nil
+		case <-refresh:
+			if err := observe(); err != nil && ctx.Err() == nil {
+				e.logger().Error("network snapshot failed", "err", err)
+			}
 		case <-ticker.C:
 			if err := observe(); err != nil {
 				if ctx.Err() != nil {
@@ -137,6 +148,23 @@ func (e *Engine) startServices(ctx context.Context) {
 			}
 		}(svc)
 	}
+}
+
+// Refresh asks the watch loop for one snapshot. It does not block discovery.
+func (e *Engine) Refresh() {
+	if e == nil {
+		return
+	}
+	ch := e.refreshCh()
+	select {
+	case ch <- struct{}{}:
+	default:
+	}
+}
+
+func (e *Engine) refreshCh() chan struct{} {
+	e.refreshOnce.Do(func() { e.refresh = make(chan struct{}, 1) })
+	return e.refresh
 }
 
 func (e *Engine) logger() *slog.Logger {
