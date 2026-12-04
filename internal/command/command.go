@@ -207,16 +207,35 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 		Exclude:       cfg.Network.Interfaces.Exclude,
 		MaxSubnetSize: cfg.Network.Discovery.MaxSubnetSize,
 	}}
+	catalog := discovery.NewCatalog()
+	workers := []discovery.Worker{
+		discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
+	}
+	if cfg.Network.Discovery.ARP {
+		workers = append(workers,
+			discovery.NewNeighborWorker(2*time.Second),
+			discovery.ARPWorker{
+				Source:   source,
+				Interval: cfg.Network.Discovery.ScanInterval,
+				Log:      func(err error) { log.Warn("arp sweep", "err", err) },
+			},
+		)
+	}
+	if cfg.Network.Discovery.ICMP {
+		workers = append(workers, discovery.ICMPWorker{
+			Catalog:  catalog,
+			Interval: cfg.Network.Discovery.ScanInterval,
+		})
+	}
 	return &agent.Engine{
 		Log:      log,
 		Interval: cfg.Network.Discovery.InterfaceRefresh,
 		Source:   source,
 		Discovery: &discovery.Runner{
-			Log: log,
-			Bus: discovery.NewBus(4096),
-			Workers: []discovery.Worker{
-				discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
-			},
+			Log:     log,
+			Bus:     discovery.NewBus(4096),
+			Workers: workers,
+			Handle:  catalog.Note,
 		},
 	}
 }
@@ -270,7 +289,7 @@ func runScan(ctx context.Context, cfg config.Config, repeat int, interval time.D
 			case <-timer.C:
 			}
 		}
-		snap, err := src.Snapshot(ctx)
+		scan, err := discovery.Collect(ctx, discovery.CollectOptions{Source: src})
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
@@ -280,9 +299,9 @@ func runScan(ctx context.Context, cfg config.Config, repeat int, interval time.D
 		if output == "json" {
 			var err error
 			if repeat == 1 {
-				err = network.FormatJSON(stdout, snap)
+				err = discovery.WriteJSON(stdout, scan)
 			} else {
-				err = network.FormatJSONLine(stdout, snap)
+				err = discovery.WriteJSONLine(stdout, scan)
 			}
 			if err != nil {
 				return err
@@ -294,7 +313,7 @@ func runScan(ctx context.Context, cfg config.Config, repeat int, interval time.D
 				return err
 			}
 		}
-		if err := network.FormatText(stdout, snap); err != nil {
+		if err := discovery.FormatText(stdout, scan); err != nil {
 			return err
 		}
 		if repeat > 1 && i+1 < repeat {
