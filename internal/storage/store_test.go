@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/koaleygroup/nethra/internal/model"
 	"github.com/koaleygroup/nethra/internal/network"
 	"github.com/koaleygroup/nethra/internal/presence"
 )
@@ -105,6 +106,47 @@ func TestBackupCopiesInventory(t *testing.T) {
 	devices, _, err := opened.Load()
 	if err != nil || len(devices) != 1 {
 		t.Fatalf("devices = %+v %v", devices, err)
+	}
+}
+
+func TestMergeKeepsOneDevice(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "nethra.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	at := time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC)
+	save := func(id, ip string) {
+		t.Helper()
+		if _, err := store.SaveDevice(presence.Device{
+			ID: id, MAC: id, State: presence.StateOnline, IPs: []string{ip},
+			FirstSeen: at, LastSeen: at, LastOnline: at,
+		}, []presence.Session{{ID: "ses_" + ip, DeviceID: id, ConnectedAt: at}}, nil, Classification{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("aa:bb:cc:dd:ee:01", "192.168.1.1")
+	save("aa:bb:cc:dd:ee:02", "192.168.1.2")
+	name := "Living room"
+	aliases := "tv, lounge"
+	group := "media"
+	if _, err := store.UpdateDevice("aa:bb:cc:dd:ee:01", model.Patch{DisplayName: &name, Aliases: &aliases, Group: &group}); err != nil {
+		t.Fatal(err)
+	}
+	merged, err := store.MergeDevices("aa:bb:cc:dd:ee:02", "aa:bb:cc:dd:ee:01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if merged.DisplayName != name || merged.Group != group || len(merged.IPs) != 2 || len(merged.Aliases) != 2 {
+		t.Fatalf("merged = %+v", merged)
+	}
+	listed, err := store.ListDevices(model.DeviceFilter{})
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("listed = %+v %v", listed, err)
+	}
+	target, ok := store.Canonical("aa:bb:cc:dd:ee:02")
+	if !ok || target != "aa:bb:cc:dd:ee:01" {
+		t.Fatalf("canonical = %s %v", target, ok)
 	}
 }
 

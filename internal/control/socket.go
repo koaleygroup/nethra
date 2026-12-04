@@ -127,6 +127,9 @@ func dispatch(ctx context.Context, q Querier, req Request) Response {
 			return Response{Error: err.Error()}
 		}
 		return Response{}
+	case "merge":
+		device, err := q.Merge(ctx, req.ID, req.Into)
+		return deviceResponse(device, err)
 	default:
 		return Response{Error: "unknown operation"}
 	}

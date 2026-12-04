@@ -45,6 +45,7 @@ type Querier interface {
 	Refresh(context.Context) error
 	Update(context.Context, string, model.Patch) (model.Device, error)
 	Delete(context.Context, string) error
+	Merge(context.Context, string, string) (model.Device, error)
 }
 
 // Request is one socket query.
@@ -56,6 +57,7 @@ type Request struct {
 	Limit  int                `json:"limit,omitempty"`
 	Offset int                `json:"offset,omitempty"`
 	Patch  model.Patch        `json:"patch,omitempty"`
+	Into   string             `json:"into,omitempty"`
 }
 
 // Response is one socket answer.

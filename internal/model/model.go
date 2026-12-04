@@ -26,6 +26,10 @@ type Device struct {
 	LastOnline  time.Time `json:"last_online,omitempty"`
 	LastOffline time.Time `json:"last_offline,omitempty"`
 	Manual      bool      `json:"is_manually_classified"`
+	DisplayName string    `json:"display_name,omitempty"`
+	Aliases     []string  `json:"aliases,omitempty"`
+	Group       string    `json:"group,omitempty"`
+	MergedInto  string    `json:"merged_into,omitempty"`
 }
 
 // Session is one presence period.
@@ -83,8 +87,11 @@ type EventFilter struct {
 
 // Patch updates operator-owned device fields.
 type Patch struct {
-	Hostname *string `json:"hostname,omitempty"`
-	Type     *string `json:"device_type,omitempty"`
+	Hostname    *string `json:"hostname,omitempty"`
+	Type        *string `json:"device_type,omitempty"`
+	DisplayName *string `json:"display_name,omitempty"`
+	Aliases     *string `json:"aliases,omitempty"`
+	Group       *string `json:"group,omitempty"`
 }
 
 // Page bounds a list. Limit defaults to 100 and caps at 1000.

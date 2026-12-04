@@ -60,6 +60,48 @@ func (f *cliFlags) deviceCommand() *cobra.Command {
 			return writeDevice(cmd.OutOrStdout(), f.output, resp.Device)
 		},
 	}, &cobra.Command{
+		Use:   "label <id>",
+		Short: "Set a display name, aliases, or group",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cmd.SilenceUsage = true
+			cfg, _, err := f.load(cmd)
+			if err != nil {
+				return err
+			}
+			patch := model.Patch{}
+			if cmd.Flags().Changed("name") {
+				patch.DisplayName = &f.labelName
+			}
+			if cmd.Flags().Changed("aliases") {
+				patch.Aliases = &f.labelAliases
+			}
+			if cmd.Flags().Changed("group") {
+				patch.Group = &f.labelGroup
+			}
+			resp, err := f.call(cfg, control.Request{Op: "update", ID: args[0], Patch: patch})
+			if err != nil {
+				return err
+			}
+			return writeDevice(cmd.OutOrStdout(), f.output, resp.Device)
+		},
+	}, &cobra.Command{
+		Use:   "merge <id> <into>",
+		Short: "Attach one MAC to another device",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cmd.SilenceUsage = true
+			cfg, _, err := f.load(cmd)
+			if err != nil {
+				return err
+			}
+			resp, err := f.call(cfg, control.Request{Op: "merge", ID: args[0], Into: args[1]})
+			if err != nil {
+				return err
+			}
+			return writeDevice(cmd.OutOrStdout(), f.output, resp.Device)
+		},
+	}, &cobra.Command{
 		Use:   "history <id>",
 		Short: "Show events for one device",
 		Args:  cobra.ExactArgs(1),
@@ -76,6 +118,13 @@ func (f *cliFlags) deviceCommand() *cobra.Command {
 			return writeEvents(cmd.OutOrStdout(), f.output, resp.Events)
 		},
 	})
+	for _, child := range cmd.Commands() {
+		if child.Name() == "label" {
+			child.Flags().StringVar(&f.labelName, "name", "", "display name")
+			child.Flags().StringVar(&f.labelAliases, "aliases", "", "comma-separated aliases")
+			child.Flags().StringVar(&f.labelGroup, "group", "", "group name")
+		}
+	}
 	return cmd
 }
 
@@ -185,8 +234,8 @@ func writeDevice(w io.Writer, output string, device *model.Device) error {
 	if output == "json" {
 		return writeJSON(w, device)
 	}
-	_, err := fmt.Fprintf(w, "id: %s\nmac: %s\nhostname: %s\nvendor: %s\ntype: %s\nconfidence: %.2f\nstate: %s\nonline: %t\nips: %s\n",
-		device.ID, device.MAC, device.Hostname, device.Vendor, device.Type, device.Confidence, device.State, device.Online, strings.Join(device.IPs, ","))
+	_, err := fmt.Fprintf(w, "id: %s\nmac: %s\nhostname: %s\nname: %s\naliases: %s\ngroup: %s\nvendor: %s\ntype: %s\nconfidence: %.2f\nstate: %s\nonline: %t\nips: %s\n",
+		device.ID, device.MAC, device.Hostname, device.DisplayName, strings.Join(device.Aliases, ","), device.Group, device.Vendor, device.Type, device.Confidence, device.State, device.Online, strings.Join(device.IPs, ","))
 	return err
 }
 

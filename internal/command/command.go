@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"strconv"
@@ -309,6 +310,13 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 						}
 						if len(stored.Services) > 0 {
 							obs.Services = stored.Services
+						}
+					}
+				}
+				if store != nil && len(obs.MAC) > 0 {
+					if target, ok := store.Canonical(obs.MAC.String()); ok {
+						if mac, err := net.ParseMAC(target); err == nil {
+							obs.MAC = mac
 						}
 					}
 				}

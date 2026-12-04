@@ -72,3 +72,15 @@ CREATE INDEX IF NOT EXISTS idx_events_device ON device_events(device_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_time ON presence_sessions(connected_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_device ON presence_sessions(device_id);
 `
+
+const schemaV2 = `
+ALTER TABLE devices ADD COLUMN display_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE devices ADD COLUMN aliases TEXT NOT NULL DEFAULT '';
+ALTER TABLE devices ADD COLUMN group_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE devices ADD COLUMN merged_into TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS mac_merges (
+    mac TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL,
+    FOREIGN KEY(device_id) REFERENCES devices(id)
+);
+`

@@ -98,6 +98,8 @@ func httpRequest(req Request) (string, string, any, error) {
 		return http.MethodPatch, "/api/v1/devices/" + url.PathEscape(req.ID), req.Patch, nil
 	case "delete":
 		return http.MethodDelete, "/api/v1/devices/" + url.PathEscape(req.ID), nil, nil
+	case "merge":
+		return http.MethodPost, "/api/v1/devices/" + url.PathEscape(req.ID) + "/merge", map[string]string{"into": req.Into}, nil
 	default:
 		return "", "", nil, fmt.Errorf("unknown operation %q", req.Op)
 	}

@@ -119,6 +119,16 @@ func (s *Store) migrate() error {
 	if err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
+	err = s.db.QueryRow(`SELECT version FROM schema_migrations WHERE version = 2`).Scan(&version)
+	if err == sql.ErrNoRows {
+		if _, err = s.db.Exec(schemaV2); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+		_, err = s.db.Exec(`INSERT INTO schema_migrations(version, applied_at) VALUES (2, ?)`, formatTime(time.Now().UTC()))
+	}
+	if err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
 	return nil
 }
 
@@ -129,7 +139,7 @@ func (s *Store) Load() ([]presence.Device, []presence.Session, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	rows, err := s.db.Query(`SELECT id, primary_mac, hostname, state, first_seen, last_seen, last_online, last_offline FROM devices`)
+	rows, err := s.db.Query(`SELECT id, primary_mac, hostname, state, first_seen, last_seen, last_online, last_offline FROM devices WHERE merged_into = ''`)
 	if err != nil {
 		return nil, nil, err
 	}

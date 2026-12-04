@@ -52,6 +52,7 @@ func (s *HTTP) Handler() http.Handler {
 	protected.HandleFunc("GET /api/v1/devices/{id}", s.device)
 	protected.HandleFunc("PATCH /api/v1/devices/{id}", s.patch)
 	protected.HandleFunc("DELETE /api/v1/devices/{id}", s.delete)
+	protected.HandleFunc("POST /api/v1/devices/{id}/merge", s.merge)
 	protected.HandleFunc("GET /api/v1/interfaces", s.interfaces)
 	protected.HandleFunc("GET /api/v1/networks", s.interfaces)
 	protected.HandleFunc("GET /api/v1/networks/stats", s.stats)
@@ -189,6 +190,22 @@ func (s *HTTP) patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	device, err := s.Querier.Update(r.Context(), r.PathValue("id"), patch)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"device": device})
+}
+
+func (s *HTTP) merge(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Into string `json:"into"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Into == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "into is required"})
+		return
+	}
+	device, err := s.Querier.Merge(r.Context(), r.PathValue("id"), body.Into)
 	if err != nil {
 		writeErr(w, err)
 		return

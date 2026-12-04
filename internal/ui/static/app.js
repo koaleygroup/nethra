@@ -129,7 +129,7 @@ function matches(device) {
   if (state.filter === "online" && !device.is_online) return false;
   if (state.filter === "offline" && device.is_online) return false;
   if (!state.query) return true;
-  const haystack = [device.primary_mac, device.hostname, device.vendor, device.device_type, device.agent_id, ...(device.ip_addresses || [])].join(" ").toLowerCase();
+  const haystack = [device.primary_mac, device.hostname, device.display_name, device.group, device.vendor, device.device_type, device.agent_id, ...(device.aliases || []), ...(device.ip_addresses || [])].join(" ").toLowerCase();
   return haystack.includes(state.query);
 }
 
@@ -145,7 +145,7 @@ function renderDevices() {
   summary.textContent = rows.length + " device" + (rows.length === 1 ? "" : "s");
   if (!rows.length) { view.innerHTML = `<div class="empty">No devices match.</div>`; return; }
   view.innerHTML = `<div class="sak-tblwrap"><table class="sak-tbl"><thead><tr><th>MAC</th><th>Hostname</th><th>Type</th><th>State</th><th>IP</th></tr></thead><tbody>
-    ${rows.map((device, index) => `<tr class="clickable" data-index="${index}"><td class="mono">${esc(device.primary_mac)}</td><td>${esc(device.hostname || "")}</td><td>${esc(device.device_type)}</td><td>${pill(device.is_online, device.state)}</td><td class="mono">${esc((device.ip_addresses || []).join(", "))}</td></tr>`).join("")}
+    ${rows.map((device, index) => `<tr class="clickable" data-index="${index}"><td class="mono">${esc(device.primary_mac)}</td><td>${esc(device.display_name || device.hostname || "")}</td><td>${esc(device.device_type)}</td><td>${pill(device.is_online, device.state)}</td><td class="mono">${esc((device.ip_addresses || []).join(", "))}</td></tr>`).join("")}
   </tbody></table></div>`;
   view.querySelectorAll("tr.clickable").forEach((row) => row.addEventListener("click", () => openDevice(rows[Number(row.dataset.index)])));
 }
@@ -225,9 +225,12 @@ async function openDevice(device) {
   state.current = device;
   document.getElementById("save").hidden = state.hub;
   document.getElementById("delete").hidden = state.hub;
-  document.getElementById("drawer-title").textContent = device.hostname || device.primary_mac;
+  document.getElementById("drawer-title").textContent = device.display_name || device.hostname || device.primary_mac;
   document.getElementById("drawer-body").innerHTML = `<p class="meta">${esc(device.primary_mac)} · ${esc(device.vendor || "unknown vendor")} · confidence ${Number(device.confidence || 0).toFixed(2)}</p>
     <label class="sak-field"><span>Hostname</span><input id="edit-host" value="${esc(device.hostname || "")}"></label>
+    <label class="sak-field"><span>Display name</span><input id="edit-name" value="${esc(device.display_name || "")}"></label>
+    <label class="sak-field"><span>Aliases</span><input id="edit-aliases" value="${esc((device.aliases || []).join(", "))}"></label>
+    <label class="sak-field"><span>Group</span><input id="edit-group" value="${esc(device.group || "")}"></label>
     <label class="sak-field"><span>Type</span><select id="edit-type">${types.map((type) => `<option${type === device.device_type ? " selected" : ""}>${esc(type)}</option>`).join("")}</select></label>
     <p class="meta">${esc((device.ip_addresses || []).join(", ") || "no addresses")}${device.agent_id ? " · agent " + esc(device.agent_id) : ""}</p>
     <div class="sak-accs">
@@ -261,7 +264,13 @@ document.getElementById("save").addEventListener("click", async () => {
   try {
     await api("/api/v1/devices/" + encodeURIComponent(state.current.id), {
       method: "PATCH",
-      body: JSON.stringify({ hostname: document.getElementById("edit-host").value, device_type: document.getElementById("edit-type").value }),
+      body: JSON.stringify({
+        hostname: document.getElementById("edit-host").value,
+        display_name: document.getElementById("edit-name").value,
+        aliases: document.getElementById("edit-aliases").value,
+        group: document.getElementById("edit-group").value,
+        device_type: document.getElementById("edit-type").value,
+      }),
     });
     toast("Device saved.");
     closeOverlay(document.getElementById("drawer"));

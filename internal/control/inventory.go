@@ -101,3 +101,8 @@ func (inv *Inventory) Update(_ context.Context, id string, patch model.Patch) (m
 func (inv *Inventory) Delete(_ context.Context, id string) error {
 	return inv.DB.DeleteDevice(id)
 }
+
+// Merge attaches one device MAC to another.
+func (inv *Inventory) Merge(_ context.Context, fromID, intoID string) (model.Device, error) {
+	return inv.DB.MergeDevices(fromID, intoID)
+}

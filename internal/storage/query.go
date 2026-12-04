@@ -43,7 +43,8 @@ func (s *Store) ListDevices(filter model.DeviceFilter) ([]model.Device, error) {
 		where = append(where, "EXISTS (SELECT 1 FROM device_addresses a WHERE a.device_id = d.id AND a.ip_address = ?)")
 		args = append(args, filter.IP)
 	}
-	query := `SELECT d.id, d.primary_mac, COALESCE(d.hostname, ''), COALESCE(d.vendor, ''), d.device_type, d.confidence, d.state, d.is_online, d.first_seen, d.last_seen, d.last_online, d.last_offline, d.is_manually_classified FROM devices d`
+	where = append(where, "d.merged_into = ''")
+	query := `SELECT ` + deviceColumns + ` FROM devices d`
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -87,7 +88,7 @@ func (s *Store) GetDevice(id string) (model.Device, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	rows, err := s.db.Query(`SELECT id, primary_mac, COALESCE(hostname, ''), COALESCE(vendor, ''), device_type, confidence, state, is_online, first_seen, last_seen, last_online, last_offline, is_manually_classified FROM devices WHERE id = ?`, id)
+	rows, err := s.db.Query(`SELECT `+deviceColumns+` FROM devices WHERE id = ?`, id)
 	if err != nil {
 		return model.Device{}, err
 	}
@@ -206,7 +207,7 @@ func (s *Store) Stats() (model.Stats, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var stats model.Stats
-	err := s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(is_online), 0), COALESCE(SUM(CASE WHEN is_online = 0 THEN 1 ELSE 0 END), 0) FROM devices`).Scan(&stats.Devices, &stats.Online, &stats.Offline)
+	err := s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(is_online), 0), COALESCE(SUM(CASE WHEN is_online = 0 THEN 1 ELSE 0 END), 0) FROM devices WHERE merged_into = ''`).Scan(&stats.Devices, &stats.Online, &stats.Offline)
 	if err != nil {
 		return stats, err
 	}
@@ -230,6 +231,21 @@ func (s *Store) UpdateDevice(id string, patch model.Patch) (model.Device, error)
 			return model.Device{}, err
 		}
 	}
+	if patch.DisplayName != nil {
+		if _, err := s.db.Exec(`UPDATE devices SET display_name = ?, updated_at = ? WHERE id = ?`, strings.TrimSpace(*patch.DisplayName), formatTime(time.Now().UTC()), id); err != nil {
+			return model.Device{}, err
+		}
+	}
+	if patch.Aliases != nil {
+		if _, err := s.db.Exec(`UPDATE devices SET aliases = ?, updated_at = ? WHERE id = ?`, joinAliases(*patch.Aliases), formatTime(time.Now().UTC()), id); err != nil {
+			return model.Device{}, err
+		}
+	}
+	if patch.Group != nil {
+		if _, err := s.db.Exec(`UPDATE devices SET group_name = ?, updated_at = ? WHERE id = ?`, strings.TrimSpace(*patch.Group), formatTime(time.Now().UTC()), id); err != nil {
+			return model.Device{}, err
+		}
+	}
 	if patch.Type != nil {
 		if _, err := s.db.Exec(`UPDATE devices SET device_type = ?, confidence = 1, is_manually_classified = 1, updated_at = ? WHERE id = ?`, *patch.Type, formatTime(time.Now().UTC()), id); err != nil {
 			return model.Device{}, err
@@ -250,7 +266,7 @@ func (s *Store) UpdateDevice(id string, patch model.Patch) (model.Device, error)
 			return model.Device{}, err
 		}
 	}
-	rows, err := s.db.Query(`SELECT id, primary_mac, COALESCE(hostname, ''), COALESCE(vendor, ''), device_type, confidence, state, is_online, first_seen, last_seen, last_online, last_offline, is_manually_classified FROM devices WHERE id = ?`, id)
+	rows, err := s.db.Query(`SELECT `+deviceColumns+` FROM devices WHERE id = ?`, id)
 	if err != nil {
 		return model.Device{}, err
 	}
@@ -290,9 +306,14 @@ func (s *Store) DeleteDevice(id string) error {
 		`DELETE FROM device_events WHERE device_id = ?`,
 		`DELETE FROM presence_sessions WHERE device_id = ?`,
 		`DELETE FROM device_addresses WHERE device_id = ?`,
+		`DELETE FROM mac_merges WHERE device_id = ? OR mac = ?`,
 		`DELETE FROM devices WHERE id = ?`,
 	} {
-		if _, err := tx.Exec(query, id); err != nil {
+		args := []any{id}
+		if strings.Contains(query, "OR mac") {
+			args = append(args, id)
+		}
+		if _, err := tx.Exec(query, args...); err != nil {
 			return err
 		}
 	}
@@ -304,7 +325,8 @@ func scanDevice(rows *sql.Rows) (model.Device, error) {
 	var confidence float64
 	var online, manual int
 	var first, last, onlineAt, offlineAt sql.NullString
-	err := rows.Scan(&device.ID, &device.MAC, &device.Hostname, &device.Vendor, &device.Type, &confidence, &device.State, &online, &first, &last, &onlineAt, &offlineAt, &manual)
+	var aliases string
+	err := rows.Scan(&device.ID, &device.MAC, &device.Hostname, &device.Vendor, &device.Type, &confidence, &device.State, &online, &first, &last, &onlineAt, &offlineAt, &manual, &device.DisplayName, &aliases, &device.Group, &device.MergedInto)
 	if err != nil {
 		return device, err
 	}
@@ -315,6 +337,7 @@ func scanDevice(rows *sql.Rows) (model.Device, error) {
 	device.LastSeen = parseTime(last.String)
 	device.LastOnline = parseTime(onlineAt.String)
 	device.LastOffline = parseTime(offlineAt.String)
+	device.Aliases = splitAliases(aliases)
 	return device, nil
 }
 

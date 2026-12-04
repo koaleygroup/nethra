@@ -10,15 +10,18 @@ import (
 )
 
 type cliFlags struct {
-	common    commonFlags
-	repeat    int
-	interval  time.Duration
-	output    string
-	daemon    bool
-	online    bool
-	eventType string
-	hub       string
-	hubToken  string
+	common       commonFlags
+	repeat       int
+	interval     time.Duration
+	output       string
+	daemon       bool
+	online       bool
+	eventType    string
+	hub          string
+	hubToken     string
+	labelName    string
+	labelAliases string
+	labelGroup   string
 }
 
 // NewCLI builds the nethra command line.
