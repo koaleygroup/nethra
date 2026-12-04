@@ -45,6 +45,7 @@ REST API / SSE
 - **Discovery:** ARP, ICMP, mDNS, IPv6 Neighbor Discovery, and optional DHCP lease files
 - **Notifications:** optional webhook and Telegram, off unless configured
 - **Metrics:** `GET /metrics` on nethrad and nethra-hub when HTTP is enabled
+- **Hub database:** SQLite by default. Set `hub.driver` to `postgres` and `hub.dsn` to store the hub copy in PostgreSQL. Agents stay on SQLite.
 - **API:** REST
 - **Events:** Server-Sent Events (SSE)
 - **Deployment:** Linux daemon

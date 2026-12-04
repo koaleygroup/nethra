@@ -133,10 +133,12 @@ type UplinkConfig struct {
 
 // HubConfig is used by nethra-hub.
 type HubConfig struct {
-	Host  string
-	Port  int
-	Token string
-	Path  string
+	Host   string
+	Port   int
+	Token  string
+	Path   string
+	Driver string
+	DSN    string
 }
 
 // ControlConfig is the local socket the nethra CLI will use when HTTP is off.
@@ -419,6 +421,8 @@ func decode(v *viper.Viper) (Config, error) {
 	}
 	cfg.Hub.Token = stringOr(v, "hub.token", "")
 	cfg.Hub.Path = stringOr(v, "hub.storage", "")
+	cfg.Hub.Driver = stringOr(v, "hub.driver", "sqlite")
+	cfg.Hub.DSN = stringOr(v, "hub.dsn", "")
 	cfg.Control.Socket = stringOr(v, "control.socket", "")
 	return cfg, nil
 }
@@ -476,6 +480,14 @@ func finish(cfg *Config) {
 	}
 	if cfg.Hub.Port == 0 {
 		cfg.Hub.Port = defaultHubPort
+	}
+	cfg.Hub.Driver = strings.ToLower(strings.TrimSpace(cfg.Hub.Driver))
+	if cfg.Hub.Driver == "" || cfg.Hub.Driver == "postgresql" {
+		if cfg.Hub.Driver == "postgresql" {
+			cfg.Hub.Driver = "postgres"
+		} else {
+			cfg.Hub.Driver = "sqlite"
+		}
 	}
 	cfg.Daemon.PidFile = strings.TrimSpace(cfg.Daemon.PidFile)
 	if cfg.Daemon.PidFile == "" {
@@ -874,6 +886,12 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_HUB_STORAGE", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Hub.Path)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_DRIVER", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.Driver)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_DSN", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.DSN)(cfg, value)
 	}},
 	{key: "NETHRA_CONTROL_SOCKET", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Control.Socket)(cfg, value)

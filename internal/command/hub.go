@@ -37,7 +37,16 @@ Agents keep their own database and keep discovering while the hub is unreachable
 			if err != nil {
 				return err
 			}
-			db, err := hub.Open(cfg.Hub.Path)
+			driver := cfg.Hub.Driver
+			dsn := cfg.Hub.Path
+			if driver == "postgres" || driver == "pgx" {
+				if cfg.Hub.DSN == "" {
+					return errors.New("hub.dsn is required when hub.driver is postgres")
+				}
+				driver = "pgx"
+				dsn = cfg.Hub.DSN
+			}
+			db, err := hub.OpenDriver(driver, dsn)
 			if err != nil {
 				return err
 			}

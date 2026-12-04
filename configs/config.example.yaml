@@ -72,6 +72,9 @@ hub:
   port: 8788
   token: ""
   storage: ""
+  # sqlite uses storage. postgres uses dsn and leaves agent databases on SQLite.
+  driver: sqlite
+  dsn: ""
 
 notify:
   # Both stay off until a destination is set. Failures are logged.

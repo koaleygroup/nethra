@@ -15,25 +15,87 @@ import (
 
 // DB is the hub copy of agent inventories.
 type DB struct {
-	db *sql.DB
+	db       *sql.DB
+	postgres bool
 }
 
-// Open creates or migrates the hub database.
+// Open creates or migrates a SQLite hub database.
 func Open(path string) (*DB, error) {
-	resolved, err := storage.Resolve(path)
+	return OpenDriver("sqlite", path)
+}
+
+// OpenDriver opens the hub database. driver is "sqlite" or "pgx".
+// A SQLite dsn is a file path. A pgx dsn is a Postgres URL.
+// Agents do not use this; their inventory stays in SQLite.
+func OpenDriver(driver, dsn string) (*DB, error) {
+	postgres := driver == "pgx" || driver == "postgres"
+	if postgres {
+		driver = "pgx"
+	} else {
+		driver = "sqlite"
+		resolved, err := storage.Resolve(dsn)
+		if err != nil {
+			return nil, err
+		}
+		dsn = "file:" + resolved + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)"
+	}
+	sqlDB, err := sql.Open(driver, dsn)
 	if err != nil {
 		return nil, err
 	}
-	sqlDB, err := sql.Open("sqlite", "file:"+resolved+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)")
-	if err != nil {
-		return nil, err
+	if postgres {
+		sqlDB.SetMaxOpenConns(8)
+	} else {
+		sqlDB.SetMaxOpenConns(1)
 	}
-	sqlDB.SetMaxOpenConns(1)
-	if _, err := sqlDB.Exec(hubSchema); err != nil {
+	db := &DB{db: sqlDB, postgres: postgres}
+	if err := db.migrate(); err != nil {
 		sqlDB.Close()
-		return nil, fmt.Errorf("migrate hub: %w", err)
+		return nil, err
 	}
-	return &DB{db: sqlDB}, nil
+	return db, nil
+}
+
+func (d *DB) migrate() error {
+	for _, stmt := range strings.Split(hubSchema, ";") {
+		stmt = strings.TrimSpace(stmt)
+		if stmt == "" {
+			continue
+		}
+		if _, err := d.exec(stmt); err != nil {
+			return fmt.Errorf("migrate hub: %w", err)
+		}
+	}
+	return nil
+}
+
+func (d *DB) exec(query string, args ...any) (sql.Result, error) {
+	return d.db.Exec(d.sql(query), args...)
+}
+
+func (d *DB) query(query string, args ...any) (*sql.Rows, error) {
+	return d.db.Query(d.sql(query), args...)
+}
+
+func (d *DB) queryRow(query string, args ...any) *sql.Row {
+	return d.db.QueryRow(d.sql(query), args...)
+}
+
+func (d *DB) sql(query string) string {
+	if d == nil || !d.postgres {
+		return query
+	}
+	var b strings.Builder
+	n := 0
+	for _, r := range query {
+		if r == '?' {
+			n++
+			fmt.Fprintf(&b, "$%d", n)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // Close releases the database.
@@ -50,7 +112,7 @@ CREATE TABLE IF NOT EXISTS agents (
     name TEXT,
     version TEXT,
     networks TEXT,
-    last_seen DATETIME
+    last_seen TEXT
 );
 CREATE TABLE IF NOT EXISTS devices (
     agent_id TEXT NOT NULL,
@@ -63,7 +125,7 @@ CREATE TABLE IF NOT EXISTS events (
     id TEXT NOT NULL,
     event_type TEXT,
     device_id TEXT,
-    timestamp DATETIME,
+    timestamp TEXT,
     payload TEXT,
     PRIMARY KEY (agent_id, id)
 );
@@ -74,7 +136,7 @@ func (d *DB) Register(reg Registration, at time.Time) error {
 	if at.IsZero() {
 		at = time.Now().UTC()
 	}
-	_, err := d.db.Exec(`INSERT INTO agents(id, name, version, networks, last_seen) VALUES (?, ?, ?, ?, ?)
+	_, err := d.exec(`INSERT INTO agents(id, name, version, networks, last_seen) VALUES (?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET name = excluded.name, version = excluded.version, networks = excluded.networks, last_seen = excluded.last_seen`,
 		reg.Agent.ID, reg.Agent.Name, reg.Agent.Version, strings.Join(reg.Networks, ","), at.UTC().Format(time.RFC3339Nano))
 	return err
@@ -85,7 +147,7 @@ func (d *DB) Heartbeat(id string, at time.Time) error {
 	if at.IsZero() {
 		at = time.Now().UTC()
 	}
-	res, err := d.db.Exec(`UPDATE agents SET last_seen = ? WHERE id = ?`, at.UTC().Format(time.RFC3339Nano), id)
+	res, err := d.exec(`UPDATE agents SET last_seen = ? WHERE id = ?`, at.UTC().Format(time.RFC3339Nano), id)
 	if err != nil {
 		return err
 	}
@@ -112,8 +174,8 @@ func (d *DB) Ingest(agentID string, devices []model.Device, events []model.Event
 		if err != nil {
 			return "", err
 		}
-		if _, err := tx.Exec(`INSERT INTO devices(agent_id, id, payload) VALUES (?, ?, ?)
-ON CONFLICT(agent_id, id) DO UPDATE SET payload = excluded.payload`, agentID, local, string(encoded)); err != nil {
+		if _, err := tx.Exec(d.sql(`INSERT INTO devices(agent_id, id, payload) VALUES (?, ?, ?)
+ON CONFLICT(agent_id, id) DO UPDATE SET payload = excluded.payload`), agentID, local, string(encoded)); err != nil {
 			return "", err
 		}
 	}
@@ -123,8 +185,8 @@ ON CONFLICT(agent_id, id) DO UPDATE SET payload = excluded.payload`, agentID, lo
 		if err != nil {
 			return "", err
 		}
-		if _, err := tx.Exec(`INSERT INTO events(agent_id, id, event_type, device_id, timestamp, payload) VALUES (?, ?, ?, ?, ?, ?)
-ON CONFLICT(agent_id, id) DO NOTHING`, agentID, event.ID, event.Type, event.DeviceID, event.Timestamp.UTC().Format(time.RFC3339Nano), string(encoded)); err != nil {
+		if _, err := tx.Exec(d.sql(`INSERT INTO events(agent_id, id, event_type, device_id, timestamp, payload) VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT(agent_id, id) DO NOTHING`), agentID, event.ID, event.Type, event.DeviceID, event.Timestamp.UTC().Format(time.RFC3339Nano), string(encoded)); err != nil {
 			return "", err
 		}
 		cursor = event.ID
@@ -137,7 +199,7 @@ ON CONFLICT(agent_id, id) DO NOTHING`, agentID, event.ID, event.Type, event.Devi
 
 // Agents lists registered agents.
 func (d *DB) Agents() ([]Agent, error) {
-	rows, err := d.db.Query(`SELECT id, name, version, last_seen FROM agents ORDER BY name`)
+	rows, err := d.query(`SELECT id, name, version, last_seen FROM agents ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +228,7 @@ func (d *DB) Devices(agentID string) ([]model.Device, error) {
 		args = append(args, agentID)
 	}
 	query += ` ORDER BY id`
-	rows, err := d.db.Query(query, args...)
+	rows, err := d.query(query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -181,7 +243,7 @@ func (d *DB) Device(id string) (model.Device, error) {
 		return model.Device{}, model.ErrNotFound
 	}
 	var payload string
-	err := d.db.QueryRow(`SELECT payload FROM devices WHERE agent_id = ? AND id = ?`, agentID, local).Scan(&payload)
+	err := d.queryRow(`SELECT payload FROM devices WHERE agent_id = ? AND id = ?`, agentID, local).Scan(&payload)
 	if err == sql.ErrNoRows {
 		return model.Device{}, model.ErrNotFound
 	}
@@ -220,7 +282,7 @@ func (d *DB) Events(agentID, deviceID, kind string, limit int) ([]model.Event, e
 	}
 	query += " ORDER BY timestamp LIMIT ?"
 	args = append(args, limit)
-	rows, err := d.db.Query(query, args...)
+	rows, err := d.query(query, args...)
 	if err != nil {
 		return nil, err
 	}
