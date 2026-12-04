@@ -19,28 +19,37 @@ import (
 )
 
 const (
-	defaultName             = "nethra"
-	defaultLogLevel         = "info"
-	defaultLogFormat        = "text"
-	defaultAPIHost          = "127.0.0.1"
-	defaultAPIPort          = 8787
-	defaultScanInterval     = 30 * time.Second
-	defaultInterfaceRefresh = 60 * time.Second
-	defaultMaxSubnetSize    = 1024
-	maxSubnetSizeLimit      = 1 << 20
-	defaultSuspectedAfter   = 60 * time.Second
-	defaultOfflineAfter     = 90 * time.Second
+	defaultName              = "nethra"
+	defaultLogLevel          = "info"
+	defaultLogFormat         = "text"
+	defaultAPIHost           = "127.0.0.1"
+	defaultAPIPort           = 8787
+	defaultScanInterval      = 30 * time.Second
+	defaultInterfaceRefresh  = 60 * time.Second
+	defaultMaxSubnetSize     = 1024
+	maxSubnetSizeLimit       = 1 << 20
+	defaultSuspectedAfter    = 60 * time.Second
+	defaultOfflineAfter      = 90 * time.Second
+	defaultMinimumConfidence = 0.40
 )
 
 // Config is the resolved process configuration.
 type Config struct {
-	App      AppConfig
-	Daemon   DaemonConfig
-	Network  NetworkConfig
-	API      APIConfig
-	Uplink   UplinkConfig
-	Control  ControlConfig
-	Presence PresenceConfig
+	App            AppConfig
+	Daemon         DaemonConfig
+	Network        NetworkConfig
+	API            APIConfig
+	Uplink         UplinkConfig
+	Control        ControlConfig
+	Presence       PresenceConfig
+	Identification IdentificationConfig
+}
+
+// IdentificationConfig selects the OUI file and the confidence floor.
+type IdentificationConfig struct {
+	Enabled           bool
+	OUIDatabase       string
+	MinimumConfidence float64
 }
 
 // PresenceConfig times the online, suspected, and offline transitions.
@@ -190,6 +199,9 @@ func (c Config) Validate() error {
 	if c.Presence.OfflineAfter < c.Presence.SuspectedAfter {
 		errs = append(errs, errors.New("presence.offline_after must be at least presence.suspected_offline_after"))
 	}
+	if c.Identification.MinimumConfidence < 0 || c.Identification.MinimumConfidence > 1 {
+		errs = append(errs, errors.New("identification.classification.minimum_confidence must be between 0 and 1"))
+	}
 	if strings.TrimSpace(c.API.Host) == "" {
 		errs = append(errs, errors.New("api.host is empty"))
 	}
@@ -330,6 +342,15 @@ func decode(v *viper.Viper) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	cfg.Identification.Enabled, err = boolOr(v, "identification.enabled", true)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Identification.OUIDatabase = stringOr(v, "identification.oui_database", "")
+	cfg.Identification.MinimumConfidence, err = floatOr(v, "identification.classification.minimum_confidence", defaultMinimumConfidence)
+	if err != nil {
+		return Config{}, err
+	}
 
 	cfg.API.Enabled, err = boolOr(v, "api.enabled", false)
 	if err != nil {
@@ -454,6 +475,30 @@ func durationOr(v *viper.Viper, key string, fallback time.Duration) (time.Durati
 			return 0, fmt.Errorf("%s must be a duration such as 30s", key)
 		}
 		return parsed, nil
+	}
+}
+
+func floatOr(v *viper.Viper, key string, fallback float64) (float64, error) {
+	if !v.IsSet(key) {
+		return fallback, nil
+	}
+	switch value := v.Get(key).(type) {
+	case float64:
+		return value, nil
+	case float32:
+		return float64(value), nil
+	case int:
+		return float64(value), nil
+	case int64:
+		return float64(value), nil
+	case string:
+		parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+		if err != nil {
+			return 0, fmt.Errorf("%s: %w", key, err)
+		}
+		return parsed, nil
+	default:
+		return 0, fmt.Errorf("%s must be a number", key)
 	}
 }
 
@@ -712,6 +757,20 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_PRESENCE_OFFLINE_AFTER", apply: func(cfg *Config, value string) error {
 		return envDuration(&cfg.Presence.OfflineAfter)(cfg, value)
+	}},
+	{key: "NETHRA_IDENTIFICATION_ENABLED", apply: func(cfg *Config, value string) error {
+		return envBool(&cfg.Identification.Enabled)(cfg, value)
+	}},
+	{key: "NETHRA_IDENTIFICATION_OUI_DATABASE", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Identification.OUIDatabase)(cfg, value)
+	}},
+	{key: "NETHRA_IDENTIFICATION_MINIMUM_CONFIDENCE", apply: func(cfg *Config, value string) error {
+		parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+		if err != nil {
+			return err
+		}
+		cfg.Identification.MinimumConfidence = parsed
+		return nil
 	}},
 	{key: "NETHRA_API_ENABLED", apply: func(cfg *Config, value string) error {
 		return envBool(&cfg.API.Enabled)(cfg, value)

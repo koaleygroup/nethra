@@ -18,18 +18,67 @@ func NewCatalog() *Catalog {
 }
 
 // Note stores a copy of obs. Observations without an IP are ignored.
+// A later sighting keeps a known MAC, hostname, and service list when the
+// new observation does not repeat them.
 func (c *Catalog) Note(obs Observation) {
 	if c == nil || obs.IP == nil {
 		return
 	}
+	obs = copyObservation(obs)
+	c.mu.Lock()
+	if prev, ok := c.byIP[obs.IP.String()]; ok {
+		if len(obs.MAC) == 0 {
+			obs.MAC = prev.MAC
+		}
+		if obs.Hostname == "" {
+			obs.Hostname = prev.Hostname
+		}
+		if obs.Interface == "" {
+			obs.Interface = prev.Interface
+		}
+		obs.Services = unionStrings(prev.Services, obs.Services)
+	}
+	c.byIP[obs.IP.String()] = obs
+	c.mu.Unlock()
+}
+
+// Get returns the latest merged observation for ip.
+func (c *Catalog) Get(ip net.IP) (Observation, bool) {
+	if c == nil || ip == nil {
+		return Observation{}, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	obs, ok := c.byIP[ip.String()]
+	return obs, ok
+}
+
+func copyObservation(obs Observation) Observation {
 	obs.IP = append(net.IP(nil), obs.IP...)
 	if obs.MAC != nil {
 		obs.MAC = append(net.HardwareAddr(nil), obs.MAC...)
 	}
 	obs.Services = append([]string(nil), obs.Services...)
-	c.mu.Lock()
-	c.byIP[obs.IP.String()] = obs
-	c.mu.Unlock()
+	return obs
+}
+
+func unionStrings(left, right []string) []string {
+	if len(left) == 0 {
+		return right
+	}
+	if len(right) == 0 {
+		return append([]string(nil), left...)
+	}
+	seen := map[string]bool{}
+	out := make([]string, 0, len(left)+len(right))
+	for _, value := range append(append([]string{}, left...), right...) {
+		if value == "" || seen[value] {
+			continue
+		}
+		seen[value] = true
+		out = append(out, value)
+	}
+	return out
 }
 
 // Targets returns a copy of the latest observation for each IP.

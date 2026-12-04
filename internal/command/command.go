@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/koaleygroup/nethra/internal/agent"
+	"github.com/koaleygroup/nethra/internal/classifier"
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/discovery"
 	"github.com/koaleygroup/nethra/internal/network"
@@ -229,6 +230,18 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 			Interval: cfg.Network.Discovery.ScanInterval,
 		})
 	}
+	var classes *classifier.Classifier
+	if cfg.Identification.Enabled {
+		oui, err := classifier.NewOUI(cfg.Identification.OUIDatabase)
+		if err != nil {
+			log.Warn("oui database", "err", err)
+			oui, _ = classifier.NewOUI("")
+		}
+		classes = classifier.New(oui, cfg.Identification.MinimumConfidence)
+		if cfg.Network.Discovery.MDNS {
+			workers = append(workers, classifier.MDNSWorker{Browser: classifier.ZeroconfBrowser{}})
+		}
+	}
 	return &agent.Engine{
 		Log:      log,
 		Interval: cfg.Network.Discovery.InterfaceRefresh,
@@ -239,8 +252,31 @@ func newEngine(log *slog.Logger, cfg config.Config) *agent.Engine {
 			Workers: workers,
 			Handle: func(obs discovery.Observation) {
 				catalog.Note(obs)
+				if obs.IP != nil {
+					if stored, ok := catalog.Get(obs.IP); ok {
+						if len(obs.MAC) == 0 {
+							obs.MAC = stored.MAC
+						}
+						if obs.Hostname == "" {
+							obs.Hostname = stored.Hostname
+						}
+						if len(stored.Services) > 0 {
+							obs.Services = stored.Services
+						}
+					}
+				}
 				for _, event := range tracker.Observe(obs) {
 					log.Info(event.Type, "device", event.DeviceID)
+				}
+				if classes == nil || len(obs.MAC) == 0 {
+					return
+				}
+				result, vendor, changed := classes.Note(obs)
+				if vendor != "" {
+					log.Debug("device.vendor_identified", "device", obs.MAC.String(), "vendor", vendor)
+				}
+				if changed && result.Type != "unknown" {
+					log.Info("device.type_identified", "device", obs.MAC.String(), "type", result.Type, "confidence", result.Confidence)
 				}
 			},
 		},

@@ -55,6 +55,12 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Uplink.Enabled || cfg.Uplink.URL != "" {
 		t.Fatalf("uplink = %+v", cfg.Uplink)
 	}
+	if !cfg.Identification.Enabled || cfg.Identification.OUIDatabase != "" || cfg.Identification.MinimumConfidence != 0.40 {
+		t.Fatalf("identification = %+v", cfg.Identification)
+	}
+	if cfg.Presence.SuspectedAfter != 60*time.Second || cfg.Presence.OfflineAfter != 90*time.Second {
+		t.Fatalf("presence = %+v", cfg.Presence)
+	}
 }
 
 func TestLoadPartialFileKeepsSiblingDefaults(t *testing.T) {

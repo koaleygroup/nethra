@@ -166,6 +166,21 @@ func TestFormatTextIncludesDevices(t *testing.T) {
 	}
 }
 
+func TestCatalogKeepsMACAndServices(t *testing.T) {
+	cat := NewCatalog()
+	cat.Note(Observation{IP: net.ParseIP("192.168.1.9"), MAC: mustMAC("aa:bb:cc:dd:ee:01"), Interface: "eth0"})
+	cat.Note(Observation{IP: net.ParseIP("192.168.1.9"), Hostname: "printer", Services: []string{"_ipp._tcp"}, Source: SourceMDNS})
+	got, ok := cat.Get(net.ParseIP("192.168.1.9"))
+	if !ok || got.MAC.String() != "aa:bb:cc:dd:ee:01" || got.Hostname != "printer" || len(got.Services) != 1 {
+		t.Fatalf("merged = %+v ok=%v", got, ok)
+	}
+	cat.Note(Observation{IP: net.ParseIP("192.168.1.9"), Services: []string{"_ipp._tcp", "_http._tcp"}})
+	got, _ = cat.Get(net.ParseIP("192.168.1.9"))
+	if len(got.Services) != 2 || got.Hostname != "printer" {
+		t.Fatalf("services = %+v", got)
+	}
+}
+
 func mustMAC(s string) net.HardwareAddr {
 	mac, err := net.ParseMAC(s)
 	if err != nil {
