@@ -1,8 +1,8 @@
-# Netwatch
+# Nethra
 
 **Know what's connected. Know when it connects.**
 
-Netwatch is a lightweight, self-hosted network discovery and monitoring daemon written in Go. It automatically discovers devices on your local network, identifies their manufacturers and device types, and tracks their presence over time.
+Nethra is a lightweight, self-hosted network discovery and monitoring daemon written in Go. It automatically discovers devices on your local network, identifies their manufacturers and device types, and tracks their presence over time.
 
 ## Features
 
@@ -17,7 +17,7 @@ Netwatch is a lightweight, self-hosted network discovery and monitoring daemon w
 
 ## Architecture
 
-Netwatch uses a modular, event-driven architecture.
+Nethra uses a modular, event-driven architecture.
 
 ```text
 Network Discovery
@@ -55,16 +55,16 @@ REST API / SSE
 
 ```bash
 # Start Netwatch
-netwatch start
+nethra start
 
 # List discovered devices
-netwatch devices
+nethra devices
 
 # Show network events
-netwatch events
+nethra events
 
 # Display daemon status
-netwatch status
+nethra status
 ```
 
 ## Project Status
@@ -88,7 +88,7 @@ netwatch status
 
 </details>
 
-Netwatch is under active development. Features and interfaces are subject to change.
+Nethra is under active development. Features and interfaces are subject to change.
 
 ## License
 
