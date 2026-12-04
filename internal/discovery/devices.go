@@ -124,6 +124,14 @@ func Collect(ctx context.Context, opt CollectOptions) (ScanOutput, error) {
 	} else {
 		observations = append(observations, ParseARPTable(text, now().UTC())...)
 	}
+	if readIPv6Neighbors != nil {
+		text, err := readIPv6Neighbors()
+		if err != nil {
+			snap.Warnings = append(snap.Warnings, "ipv6 neighbors: "+err.Error())
+		} else {
+			observations = append(observations, ParseIPv6Neighbors(text, now().UTC())...)
+		}
+	}
 	sweeper := opt.Sweeper
 	if sweeper == nil {
 		sweeper = NewSweeper()

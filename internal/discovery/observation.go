@@ -14,6 +14,7 @@ const (
 	SourceICMP     = "icmp"
 	SourceMDNS     = "mdns"
 	SourceDHCP     = "dhcp"
+	SourceNDP      = "ndp"
 )
 
 // Observation is one normalized sighting of a device.

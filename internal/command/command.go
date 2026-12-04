@@ -227,6 +227,9 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 	workers := []discovery.Worker{
 		discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
 	}
+	if cfg.Network.Discovery.IPv6 {
+		workers = append(workers, discovery.NewNDPWorker(2*time.Second))
+	}
 	if cfg.Network.Discovery.ARP {
 		workers = append(workers,
 			discovery.NewNeighborWorker(2*time.Second),
