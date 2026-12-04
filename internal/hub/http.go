@@ -196,6 +196,46 @@ func Handler(db *DB, token string) http.Handler {
 		devices, _ := db.Devices("")
 		writeJSON(w, http.StatusOK, model.Stats{Devices: len(devices)})
 	})
+	mux.HandleFunc("GET /api/v1/topology", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(r, token) {
+			unauthorized(w)
+			return
+		}
+		devices, err := db.Devices("")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		order := []string{}
+		grouped := map[string][]model.Device{}
+		for _, device := range devices {
+			name := device.AgentID
+			if name == "" {
+				name = "unassigned"
+			}
+			if _, ok := grouped[name]; !ok {
+				order = append(order, name)
+			}
+			grouped[name] = append(grouped[name], device)
+		}
+		groups := make([]model.TopologyGroup, 0, len(order))
+		for _, name := range order {
+			groups = append(groups, model.TopologyGroup{Name: name, Devices: grouped[name]})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"groups": groups})
+	})
+	mux.HandleFunc("GET /api/v1/reports/activity", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(r, token) {
+			unauthorized(w)
+			return
+		}
+		counts, err := db.Activity()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"activity": counts})
+	})
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 		if !allowed(r, token) {
 			unauthorized(w)

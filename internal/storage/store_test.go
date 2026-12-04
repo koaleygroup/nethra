@@ -150,6 +150,30 @@ func TestMergeKeepsOneDevice(t *testing.T) {
 	}
 }
 
+func TestTopologyAndActivity(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "nethra.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	at := time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC)
+	if _, err := store.SaveDevice(presence.Device{
+		ID: "aa:bb:cc:dd:ee:01", MAC: "aa:bb:cc:dd:ee:01", State: presence.StateOnline,
+		IPs: []string{"192.168.1.1"}, Interface: "eth0",
+		FirstSeen: at, LastSeen: at, LastOnline: at,
+	}, nil, []presence.Event{{Type: presence.EventJoined, DeviceID: "aa:bb:cc:dd:ee:01", At: at}}, Classification{}); err != nil {
+		t.Fatal(err)
+	}
+	groups, err := store.Topology()
+	if err != nil || len(groups) != 1 || groups[0].Name != "eth0" || len(groups[0].Devices) != 1 {
+		t.Fatalf("topology = %+v %v", groups, err)
+	}
+	counts, err := store.Activity()
+	if err != nil || len(counts) != 1 || counts[0].Type != presence.EventJoined || counts[0].Count != 1 {
+		t.Fatalf("activity = %+v %v", counts, err)
+	}
+}
+
 func TestResolveUsesExplicitPath(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "nested", "nethra.db")

@@ -106,3 +106,13 @@ func (inv *Inventory) Delete(_ context.Context, id string) error {
 func (inv *Inventory) Merge(_ context.Context, fromID, intoID string) (model.Device, error) {
 	return inv.DB.MergeDevices(fromID, intoID)
 }
+
+// Topology groups devices by interface.
+func (inv *Inventory) Topology(context.Context) ([]model.TopologyGroup, error) {
+	return inv.DB.Topology()
+}
+
+// Activity counts events by type.
+func (inv *Inventory) Activity(context.Context) ([]model.ActivityCount, error) {
+	return inv.DB.Activity()
+}

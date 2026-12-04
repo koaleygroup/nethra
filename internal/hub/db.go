@@ -290,6 +290,26 @@ func (d *DB) Events(agentID, deviceID, kind string, limit int) ([]model.Event, e
 	return scanPayloads[model.Event](rows)
 }
 
+// Activity counts copied events by type.
+func (d *DB) Activity() ([]model.ActivityCount, error) {
+	rows, err := d.query(`SELECT event_type, COUNT(*) FROM events GROUP BY event_type ORDER BY COUNT(*) DESC, event_type`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []model.ActivityCount{}
+	for rows.Next() {
+		var item model.ActivityCount
+		var n int64
+		if err := rows.Scan(&item.Type, &n); err != nil {
+			return nil, err
+		}
+		item.Count = int(n)
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
 func prefixID(agentID, id string) string {
 	if id == "" || strings.Contains(id, "|") {
 		return id

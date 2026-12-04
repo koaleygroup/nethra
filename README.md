@@ -46,6 +46,7 @@ REST API / SSE
 - **Notifications:** optional webhook and Telegram, off unless configured
 - **Metrics:** `GET /metrics` on nethrad and nethra-hub when HTTP is enabled
 - **Hub database:** SQLite by default. Set `hub.driver` to `postgres` and `hub.dsn` to store the hub copy in PostgreSQL. Agents stay on SQLite.
+- **Topology:** `GET /api/v1/topology` groups devices by interface. On the hub, groups are agents. `GET /api/v1/reports/activity` counts events by type. The admin UI shows both on the Topology page.
 - **API:** REST
 - **Events:** Server-Sent Events (SSE)
 - **Deployment:** Linux daemon

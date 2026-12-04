@@ -1,5 +1,5 @@
 const types = ["unknown", "computer", "laptop", "desktop", "phone", "tablet", "television", "printer", "router", "access_point", "network_device", "iot", "server", "other"];
-const state = { page: "devices", filter: "all", query: "", devices: [], events: [], networks: [], agents: [], hub: false, current: null };
+const state = { page: "devices", filter: "all", query: "", devices: [], events: [], networks: [], agents: [], groups: [], activity: [], hub: false, current: null };
 
 const view = document.getElementById("view");
 const summary = document.getElementById("summary");
@@ -137,6 +137,7 @@ function render() {
   if (state.page === "devices") renderDevices();
   else if (state.page === "events") renderEvents();
   else if (state.page === "networks") renderNetworks();
+  else if (state.page === "report") renderReport();
   else renderAgents();
 }
 
@@ -172,6 +173,20 @@ function renderNetworks() {
   </tbody></table></div>`;
 }
 
+function renderReport() {
+  const groups = state.groups.filter((group) => !state.query || group.name.toLowerCase().includes(state.query) || (group.devices || []).some((device) => matches(device)));
+  const activity = state.activity || [];
+  const deviceCount = groups.reduce((sum, group) => sum + (group.devices || []).length, 0);
+  summary.textContent = groups.length + " network" + (groups.length === 1 ? "" : "s") + " · " + deviceCount + " placement" + (deviceCount === 1 ? "" : "s");
+  const groupHTML = groups.length ? groups.map((group) => `<section style="margin-bottom:18px"><h2 style="font-size:15px;margin:0 0 8px">${esc(group.name)}</h2><div class="sak-tblwrap"><table class="sak-tbl"><thead><tr><th>MAC</th><th>Name</th><th>State</th></tr></thead><tbody>
+    ${(group.devices || []).map((device) => `<tr><td class="mono">${esc(device.primary_mac)}</td><td>${esc(device.display_name || device.hostname || "")}</td><td>${pill(device.is_online, device.state)}</td></tr>`).join("")}
+  </tbody></table></div></section>`).join("") : `<div class="empty">No devices to place.</div>`;
+  const activityHTML = `<h2 style="font-size:15px;margin:18px 0 8px">Activity</h2>` + (activity.length ? `<div class="sak-tblwrap"><table class="sak-tbl"><thead><tr><th>Event</th><th>Count</th></tr></thead><tbody>
+    ${activity.map((item) => `<tr><td>${esc(item.type)}</td><td class="mono">${esc(String(item.count))}</td></tr>`).join("")}
+  </tbody></table></div>` : `<div class="empty">No events recorded.</div>`);
+  view.innerHTML = groupHTML + activityHTML;
+}
+
 function renderAgents() {
   const rows = state.agents.filter((agent) => !state.query || (agent.id + " " + agent.name).toLowerCase().includes(state.query));
   summary.textContent = rows.length + " agent" + (rows.length === 1 ? "" : "s");
@@ -202,6 +217,11 @@ async function load() {
     } else if (state.page === "networks") {
       const body = await api("/api/v1/interfaces");
       state.networks = body.interfaces || [];
+    } else if (state.page === "report") {
+      const topology = await api("/api/v1/topology");
+      const activity = await api("/api/v1/reports/activity");
+      state.groups = topology.groups || [];
+      state.activity = activity.activity || [];
     } else {
       const body = await api("/api/v1/agents");
       state.agents = body.agents || [];

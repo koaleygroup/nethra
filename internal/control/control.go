@@ -46,6 +46,8 @@ type Querier interface {
 	Update(context.Context, string, model.Patch) (model.Device, error)
 	Delete(context.Context, string) error
 	Merge(context.Context, string, string) (model.Device, error)
+	Topology(context.Context) ([]model.TopologyGroup, error)
+	Activity(context.Context) ([]model.ActivityCount, error)
 }
 
 // Request is one socket query.

@@ -57,6 +57,8 @@ func (s *HTTP) Handler() http.Handler {
 	protected.HandleFunc("GET /api/v1/interfaces", s.interfaces)
 	protected.HandleFunc("GET /api/v1/networks", s.interfaces)
 	protected.HandleFunc("GET /api/v1/networks/stats", s.stats)
+	protected.HandleFunc("GET /api/v1/topology", s.topology)
+	protected.HandleFunc("GET /api/v1/reports/activity", s.activity)
 	protected.HandleFunc("POST /api/v1/discovery/refresh", s.refresh)
 	protected.HandleFunc("GET /api/v1/events", s.events)
 	protected.HandleFunc("GET /api/v1/events/stream", s.stream)
@@ -134,6 +136,30 @@ func (s *HTTP) metrics(w http.ResponseWriter, r *http.Request) {
 		status.Cycles, status.Observations, status.DatabaseErrors, status.SSEClients,
 		time.Duration(status.LastCycleMS)*time.Millisecond, status.QueueDepth,
 	))
+}
+
+func (s *HTTP) topology(w http.ResponseWriter, r *http.Request) {
+	groups, err := s.Querier.Topology(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if groups == nil {
+		groups = []model.TopologyGroup{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"groups": groups})
+}
+
+func (s *HTTP) activity(w http.ResponseWriter, r *http.Request) {
+	counts, err := s.Querier.Activity(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if counts == nil {
+		counts = []model.ActivityCount{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"activity": counts})
 }
 
 func (s *HTTP) status(w http.ResponseWriter, r *http.Request) {

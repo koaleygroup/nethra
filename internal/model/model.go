@@ -76,6 +76,18 @@ type DeviceFilter struct {
 	Offset   int
 }
 
+// TopologyGroup is the devices seen on one interface.
+type TopologyGroup struct {
+	Name    string   `json:"name"`
+	Devices []Device `json:"devices"`
+}
+
+// ActivityCount is how many events share one type.
+type ActivityCount struct {
+	Type  string `json:"type"`
+	Count int    `json:"count"`
+}
+
 // EventFilter selects a page of events.
 type EventFilter struct {
 	DeviceID string
