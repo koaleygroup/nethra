@@ -44,6 +44,7 @@ func (s *HTTP) Handler() http.Handler {
 	})
 	protected := http.NewServeMux()
 	protected.HandleFunc("GET /api/v1/status", s.status)
+	protected.HandleFunc("GET /metrics", s.metrics)
 	protected.HandleFunc("GET /api/v1/devices/online", s.devicesOnline(true))
 	protected.HandleFunc("GET /api/v1/devices/offline", s.devicesOnline(false))
 	protected.HandleFunc("GET /api/v1/devices", s.devices)
@@ -119,6 +120,20 @@ func (s *HTTP) authorized(r *http.Request) bool {
 
 func (s *HTTP) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (s *HTTP) metrics(w http.ResponseWriter, r *http.Request) {
+	status, err := s.Querier.Status(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+	_, _ = io.WriteString(w, metrics.PromText(
+		status.Role, status.Devices, status.Online, status.Offline, status.Events,
+		status.Cycles, status.Observations, status.DatabaseErrors, status.SSEClients,
+		time.Duration(status.LastCycleMS)*time.Millisecond, status.QueueDepth,
+	))
 }
 
 func (s *HTTP) status(w http.ResponseWriter, r *http.Request) {

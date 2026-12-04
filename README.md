@@ -44,6 +44,7 @@ REST API / SSE
 - **Database:** SQLite
 - **Discovery:** ARP, ICMP, mDNS, IPv6 Neighbor Discovery, and optional DHCP lease files
 - **Notifications:** optional webhook and Telegram, off unless configured
+- **Metrics:** `GET /metrics` on nethrad and nethra-hub when HTTP is enabled
 - **API:** REST
 - **Events:** Server-Sent Events (SSE)
 - **Deployment:** Linux daemon

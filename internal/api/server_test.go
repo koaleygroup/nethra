@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -101,6 +102,19 @@ func TestCallHTTPRoundTrip(t *testing.T) {
 	srv := &HTTP{Querier: &control.Inventory{DB: store, Role: "daemon", Version: "test"}}
 	ts := httptest.NewServer(srv.Handler())
 	defer ts.Close()
+	metricsReq, err := http.NewRequest(http.MethodGet, ts.URL+"/metrics", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	metricsResp, err := ts.Client().Do(metricsReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer metricsResp.Body.Close()
+	metricsBody, _ := io.ReadAll(metricsResp.Body)
+	if metricsResp.StatusCode != http.StatusOK || !strings.Contains(string(metricsBody), "nethra_devices{role=\"daemon\"} 0") {
+		t.Fatalf("metrics = %d %s", metricsResp.StatusCode, metricsBody)
+	}
 	resp, err := control.CallHTTP(ts.URL, "", control.Request{Op: "stats"})
 	if err != nil {
 		t.Fatal(err)

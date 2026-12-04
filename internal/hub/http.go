@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/model"
 	"github.com/koaleygroup/nethra/internal/ui"
 )
@@ -194,6 +195,25 @@ func Handler(db *DB, token string) http.Handler {
 		}
 		devices, _ := db.Devices("")
 		writeJSON(w, http.StatusOK, model.Stats{Devices: len(devices)})
+	})
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(r, token) {
+			unauthorized(w)
+			return
+		}
+		devices, err := db.Devices("")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		online := 0
+		for _, device := range devices {
+			if device.Online {
+				online++
+			}
+		}
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		_, _ = w.Write([]byte(metrics.PromText("hub", len(devices), online, len(devices)-online, 0, 0, 0, 0, 0, 0, 0)))
 	})
 	mux.HandleFunc("POST /api/v1/discovery/refresh", func(w http.ResponseWriter, r *http.Request) {
 		if !allowed(r, token) {
