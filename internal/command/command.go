@@ -24,6 +24,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/events"
 	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/network"
+	"github.com/koaleygroup/nethra/internal/notify"
 	"github.com/koaleygroup/nethra/internal/presence"
 	"github.com/koaleygroup/nethra/internal/storage"
 	"github.com/koaleygroup/nethra/internal/uplink"
@@ -427,6 +428,20 @@ func optionalBool(flagName, value string) (*bool, error) {
 		return nil, fmt.Errorf("%s: %w", flagName, err)
 	}
 	return &parsed, nil
+}
+
+func startNotify(ctx context.Context, log *slog.Logger, cfg config.Config, bus *events.Bus) {
+	sender := notify.Sender{
+		WebhookURL:    cfg.Notify.WebhookURL,
+		TelegramToken: cfg.Notify.TelegramToken,
+		TelegramChat:  cfg.Notify.TelegramChat,
+		Log:           log,
+	}
+	if !sender.Enabled() || bus == nil {
+		return
+	}
+	ch, _ := bus.Subscribe(32)
+	go sender.Run(ctx, ch)
 }
 
 func runScan(ctx context.Context, cfg config.Config, repeat int, interval time.Duration, output string, stdout io.Writer) error {

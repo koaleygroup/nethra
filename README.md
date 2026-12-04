@@ -43,6 +43,7 @@ REST API / SSE
 - **Language:** Go
 - **Database:** SQLite
 - **Discovery:** ARP, ICMP, mDNS, IPv6 Neighbor Discovery, and optional DHCP lease files
+- **Notifications:** optional webhook and Telegram, off unless configured
 - **API:** REST
 - **Events:** Server-Sent Events (SSE)
 - **Deployment:** Linux daemon

@@ -73,6 +73,12 @@ hub:
   token: ""
   storage: ""
 
+notify:
+  # Both stay off until a destination is set. Failures are logged.
+  webhook_url: ""
+  telegram_token: ""
+  telegram_chat: ""
+
 control:
   # Future local socket for `nethra` queries when HTTP is off.
   # Empty selects $XDG_RUNTIME_DIR/nethra/nethra.sock

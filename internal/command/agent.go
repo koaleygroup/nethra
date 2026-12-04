@@ -69,6 +69,7 @@ func (f *agentFlags) execute(cmd *cobra.Command) error {
 	if err != nil {
 		return err
 	}
+	startNotify(ctx, log, cfg, eng.Events)
 	if f.once {
 		snap, err := eng.Once(ctx)
 		if err != nil {

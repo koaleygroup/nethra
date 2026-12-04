@@ -133,6 +133,7 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 			}).Serve,
 		})
 	}
+	startNotify(ctx, log, cfg, eng.Events)
 	if f.once {
 		snap, err := eng.Once(ctx)
 		if err != nil {

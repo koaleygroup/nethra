@@ -46,6 +46,14 @@ type Config struct {
 	Identification IdentificationConfig
 	Storage        StorageConfig
 	Hub            HubConfig
+	Notify         NotifyConfig
+}
+
+// NotifyConfig selects optional event destinations. Empty values stay off.
+type NotifyConfig struct {
+	WebhookURL    string
+	TelegramToken string
+	TelegramChat  string
 }
 
 // StorageConfig selects the SQLite file. An empty path uses the writable default.
@@ -382,6 +390,9 @@ func decode(v *viper.Viper) (Config, error) {
 		return Config{}, err
 	}
 	cfg.Storage.Path = stringOr(v, "storage.path", "")
+	cfg.Notify.WebhookURL = stringOr(v, "notify.webhook_url", "")
+	cfg.Notify.TelegramToken = stringOr(v, "notify.telegram_token", "")
+	cfg.Notify.TelegramChat = stringOr(v, "notify.telegram_chat", "")
 
 	cfg.API.Enabled, err = boolOr(v, "api.enabled", false)
 	if err != nil {
@@ -866,5 +877,14 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_CONTROL_SOCKET", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Control.Socket)(cfg, value)
+	}},
+	{key: "NETHRA_NOTIFY_WEBHOOK_URL", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Notify.WebhookURL)(cfg, value)
+	}},
+	{key: "NETHRA_NOTIFY_TELEGRAM_TOKEN", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Notify.TelegramToken)(cfg, value)
+	}},
+	{key: "NETHRA_NOTIFY_TELEGRAM_CHAT", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Notify.TelegramChat)(cfg, value)
 	}},
 }
