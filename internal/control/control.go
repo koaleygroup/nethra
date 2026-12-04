@@ -18,10 +18,18 @@ type Server interface {
 
 // Status is a process summary.
 type Status struct {
-	Role    string `json:"role"`
-	Version string `json:"version"`
-	Devices int    `json:"devices"`
-	Online  int    `json:"online"`
+	Role           string `json:"role"`
+	Version        string `json:"version"`
+	Devices        int    `json:"devices"`
+	Online         int    `json:"online"`
+	Offline        int    `json:"offline"`
+	Cycles         int    `json:"cycles"`
+	LastCycleMS    int64  `json:"last_cycle_ms"`
+	Observations   int    `json:"observations"`
+	Events         int    `json:"events"`
+	QueueDepth     int64  `json:"queue_depth"`
+	SSEClients     int    `json:"sse_clients"`
+	DatabaseErrors int    `json:"database_errors"`
 }
 
 // Querier reads daemon state.

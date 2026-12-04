@@ -1,0 +1,21 @@
+[Unit]
+Description=Nethra network discovery
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/nethrad run --config /etc/nethra/config.yaml
+Restart=on-failure
+User=nethra
+Group=nethra
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=true
+StateDirectory=nethra
+StateDirectoryMode=0750
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

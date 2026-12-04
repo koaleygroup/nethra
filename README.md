@@ -49,49 +49,77 @@ REST API / SSE
 
 ## Getting Started
 
-*Installation and configuration instructions are coming soon.*
+```bash
+make build
+./bin/nethra scan
+./bin/nethra-agent
+./bin/nethrad run
+```
+
+Copy `configs/config.example.yaml` to `./config.yaml`, `./configs/config.yaml`, or `/etc/nethra/config.yaml`. Empty `storage.path` uses `/var/lib/nethra/nethra.db` when that directory is writable, otherwise `$XDG_DATA_HOME/nethra/nethra.db`.
 
 ### Programs
 
 | Program | Role |
 |---|---|
-| `nethra-agent` | Continuous discovery. No HTTP server. |
-| `nethrad` | The same agent, plus a pid file and an optional HTTP listener. |
-| `nethra` | Print a snapshot of this machine, or query a running daemon. |
+| `nethra-agent` | Continuous discovery. No HTTP server and no control socket. |
+| `nethrad` | The same agent, plus a pid file, a Unix control socket, and an optional HTTP listener. |
+| `nethra` | Print a snapshot of this machine, or query a running daemon or hub. |
+| `nethra-hub` | Store a copy of many agents. Agents keep discovering while the hub is down. |
 
 ```bash
-# One snapshot of this machine
 nethra scan
+nethra scan --output json
+nethra devices
+nethra device show aa:bb:cc:dd:ee:ff
+nethra events
+nethra status
+nethra scan --daemon
+nethra --hub http://127.0.0.1:8788 devices
 
-# Continuous headless agent
 nethra-agent
-
-# Daemon in the foreground
 nethrad run
-
-# Process status from the pid file
 nethrad status
+nethrad backup /var/backups/nethra.db
+nethra-hub
 ```
 
-Device queries, HTTP, and the central hub are still interfaces. Discovery of hosts on the LAN comes next.
+`nethra` uses the daemon HTTP listener when `api.enabled` is true and the control socket otherwise. A non-loopback HTTP or hub bind requires a bearer token. `nethra-agent` never listens.
+
+ARP sweeps need `CAP_NET_RAW`. Without it, neighbor-table discovery still runs and the sweep is reported as a warning.
+
+### systemd
+
+`deploy/nethrad.service` is a `Type=simple` unit. It keeps `CAP_NET_RAW`, writes state under `/var/lib/nethra` (`StateDirectory=nethra`), and logs to the journal. It does not fork.
+
+### Docker
+
+Run with the host network so ARP and neighbor discovery see the LAN. Add `CAP_NET_RAW`. Do not use a privileged container.
+
+```bash
+docker run --network host --cap-add NET_RAW \
+  -v /etc/nethra:/etc/nethra:ro \
+  -v nethra-data:/var/lib/nethra \
+  nethra nethrad run --config /etc/nethra/config.yaml
+```
 
 ## Project Status
 
 <details>
 <summary>Development roadmap</summary>
 
-- [ ] Network interface detection
-- [ ] Local subnet discovery
-- [ ] ARP-based device discovery
-- [ ] Device inventory and identification
-- [ ] Online/offline presence tracking
-- [ ] Connection session history
-- [ ] SQLite persistence
-- [ ] mDNS discovery
-- [ ] REST API
-- [ ] SSE event streaming
-- [ ] CLI
-- [ ] Linux systemd integration
+- [x] Network interface detection
+- [x] Local subnet discovery
+- [x] ARP-based device discovery
+- [x] Device inventory and identification
+- [x] Online/offline presence tracking
+- [x] Connection session history
+- [x] SQLite persistence
+- [x] mDNS discovery
+- [x] REST API
+- [x] SSE event streaming
+- [x] CLI
+- [x] Linux systemd integration
 - [ ] Dashboard
 
 </details>

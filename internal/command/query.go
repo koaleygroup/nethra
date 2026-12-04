@@ -139,7 +139,7 @@ func (f *cliFlags) statusCommand() *cobra.Command {
 			if f.output == "json" {
 				return writeJSON(cmd.OutOrStdout(), resp.Status)
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "role: %s\nversion: %s\ndevices: %d\nonline: %d\n", resp.Status.Role, resp.Status.Version, resp.Status.Devices, resp.Status.Online)
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "role: %s\nversion: %s\ndevices: %d\nonline: %d\noffline: %d\nevents: %d\ncycles: %d\n", resp.Status.Role, resp.Status.Version, resp.Status.Devices, resp.Status.Online, resp.Status.Offline, resp.Status.Events, resp.Status.Cycles)
 			return err
 		},
 	}

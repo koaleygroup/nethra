@@ -144,6 +144,17 @@ func TestFingerprintChangesWhenSubnetChanges(t *testing.T) {
 	}
 }
 
+func TestInspectKeepsOverlappingInterfaces(t *testing.T) {
+	links := []link{
+		{Name: "eth0", Index: 2, Flags: net.FlagUp, Addrs: []net.IPNet{hostNet(t, "192.168.1.10/24")}},
+		{Name: "eth1", Index: 3, Flags: net.FlagUp, Addrs: []net.IPNet{hostNet(t, "192.168.1.20/24")}},
+	}
+	ifaces, _ := Inspect(links, nil, Policy{Include: []string{"auto"}, MaxSubnetSize: 1024})
+	if len(ifaces) != 2 || ifaces[0].Addresses[0].Subnet != ifaces[1].Addresses[0].Subnet {
+		t.Fatalf("interfaces = %+v", ifaces)
+	}
+}
+
 func hostNet(t *testing.T, cidr string) net.IPNet {
 	t.Helper()
 	ip, network, err := net.ParseCIDR(cidr)

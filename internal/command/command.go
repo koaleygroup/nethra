@@ -21,6 +21,7 @@ import (
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/discovery"
 	"github.com/koaleygroup/nethra/internal/events"
+	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/network"
 	"github.com/koaleygroup/nethra/internal/presence"
 	"github.com/koaleygroup/nethra/internal/storage"
@@ -221,6 +222,7 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 		log.Info("restored inventory", "devices", len(devices), "sessions", len(sessions))
 	}
 	bus := events.NewBus()
+	counters := &metrics.Counters{}
 	workers := []discovery.Worker{
 		discovery.SelfWorker{Source: source, Interval: cfg.Network.Discovery.ScanInterval},
 	}
@@ -262,9 +264,11 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 		}
 		saved, err := store.SaveDevice(device, sessionsFor(tracker, deviceID), raw, class)
 		if err != nil {
+			counters.DatabaseError()
 			log.Error("save device", "device", deviceID, "err", err)
 			return
 		}
+		counters.Event(len(saved))
 		for _, event := range saved {
 			bus.Publish(event)
 		}
@@ -274,6 +278,7 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 		Interval: cfg.Network.Discovery.InterfaceRefresh,
 		Source:   source,
 		Events:   bus,
+		Counters: counters,
 		OnSnapshot: func(snap network.Snapshot) {
 			if store == nil {
 				return
@@ -307,6 +312,7 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 						}
 					}
 				}
+				counters.Observation()
 				raw := tracker.Observe(obs)
 				for _, event := range raw {
 					log.Info(event.Type, "device", event.DeviceID)

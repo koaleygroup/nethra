@@ -15,6 +15,7 @@ import (
 
 	"github.com/koaleygroup/nethra/internal/discovery"
 	"github.com/koaleygroup/nethra/internal/events"
+	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/network"
 )
 
@@ -32,6 +33,7 @@ type Engine struct {
 	Services   []Service
 	Discovery  *discovery.Runner
 	Events     *events.Bus
+	Counters   *metrics.Counters
 	OnSnapshot func(network.Snapshot)
 
 	refreshOnce sync.Once
@@ -66,9 +68,13 @@ func (e *Engine) Watch(ctx context.Context) error {
 	var previous string
 	seen := false
 	observe := func() error {
+		started := time.Now()
 		snap, err := e.Source.Snapshot(ctx)
 		if err != nil {
 			return err
+		}
+		if e.Counters != nil {
+			e.Counters.Cycle(time.Since(started))
 		}
 		fp := snap.Fingerprint()
 		if !seen || fp != previous {

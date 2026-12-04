@@ -79,6 +79,35 @@ func TestSaveReloadAndInterfaces(t *testing.T) {
 	}
 }
 
+func TestBackupCopiesInventory(t *testing.T) {
+	dir := t.TempDir()
+	store, err := Open(filepath.Join(dir, "nethra.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 4, 8, 0, 0, 0, time.UTC)
+	if _, err := store.SaveDevice(presence.Device{
+		ID: "aa:bb:cc:dd:ee:ff", MAC: "aa:bb:cc:dd:ee:ff", State: presence.StateOnline,
+		FirstSeen: at, LastSeen: at, LastOnline: at,
+	}, nil, nil, Classification{}); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(dir, "copy", "nethra.db")
+	if err := store.Backup(dest); err != nil {
+		t.Fatal(err)
+	}
+	store.Close()
+	opened, err := Open(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	devices, _, err := opened.Load()
+	if err != nil || len(devices) != 1 {
+		t.Fatalf("devices = %+v %v", devices, err)
+	}
+}
+
 func TestResolveUsesExplicitPath(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "nested", "nethra.db")

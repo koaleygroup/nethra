@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 
+	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/model"
 	"github.com/koaleygroup/nethra/internal/storage"
 )
@@ -13,6 +14,8 @@ type Inventory struct {
 	Role      string
 	Version   string
 	OnRefresh func()
+	Counters  *metrics.Counters
+	Queue     func() int64
 }
 
 // Status reports the process and inventory counts.
@@ -27,6 +30,19 @@ func (inv *Inventory) Status(context.Context) (Status, error) {
 	}
 	status.Devices = stats.Devices
 	status.Online = stats.Online
+	status.Offline = stats.Offline
+	status.Events = stats.Events
+	if inv.Counters != nil {
+		snap := inv.Counters.Snapshot()
+		status.Cycles = snap.Cycles
+		status.LastCycleMS = snap.LastCycle.Milliseconds()
+		status.Observations = snap.Observations
+		status.SSEClients = snap.SSEClients
+		status.DatabaseErrors = snap.DatabaseErrors
+	}
+	if inv.Queue != nil {
+		status.QueueDepth = inv.Queue()
+	}
 	return status, nil
 }
 

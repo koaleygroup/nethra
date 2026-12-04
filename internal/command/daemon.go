@@ -53,7 +53,7 @@ Discovery keeps running when HTTP is disabled and when the hub client is not con
 	}
 	run.Flags().BoolVar(&flags.once, "once", false, "take one network snapshot and exit")
 
-	cmd.AddCommand(run, flags.stopCommand(), flags.statusCommand(), configCommand(flags.load), versionCommand("nethrad"))
+	cmd.AddCommand(run, flags.stopCommand(), flags.statusCommand(), flags.backupCommand(), configCommand(flags.load), versionCommand("nethrad"))
 	cmd.Version = version.Version
 	cmd.SetVersionTemplate("nethrad {{ .Version }}\n")
 	prepare(cmd)
@@ -109,7 +109,16 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	inv := &control.Inventory{DB: store, Role: "daemon", Version: version.Version, OnRefresh: eng.Refresh}
+	inv := &control.Inventory{
+		DB: store, Role: "daemon", Version: version.Version, OnRefresh: eng.Refresh,
+		Counters: eng.Counters,
+		Queue: func() int64 {
+			if eng.Discovery == nil || eng.Discovery.Bus == nil {
+				return 0
+			}
+			return int64(eng.Discovery.Bus.Dropped())
+		},
+	}
 	eng.Services = append(eng.Services, agent.Service{
 		Name: "control",
 		Run:  (&control.Socket{Path: cfg.Control.Socket, Querier: inv}).Serve,
@@ -120,7 +129,7 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 			Run: (&api.HTTP{
 				Addr: cfg.APIAddress(), Token: cfg.API.Token,
 				RequireToken: !config.LoopbackHost(cfg.API.Host),
-				Querier:      inv, Bus: eng.Events,
+				Querier:      inv, Bus: eng.Events, Counters: eng.Counters,
 			}).Serve,
 		})
 	}
@@ -133,6 +142,31 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 		return nil
 	}
 	return eng.Watch(ctx)
+}
+
+func (f *daemonFlags) backupCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "backup <dest>",
+		Short: "Copy the inventory database while it is in use",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cmd.SilenceUsage = true
+			cfg, _, err := f.load(cmd)
+			if err != nil {
+				return err
+			}
+			store, err := storage.Open(cfg.Storage.Path)
+			if err != nil {
+				return err
+			}
+			defer store.Close()
+			if err := store.Backup(args[0]); err != nil {
+				return err
+			}
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "backup: %s\n", args[0])
+			return err
+		},
+	}
 }
 
 func (f *daemonFlags) stopCommand() *cobra.Command {

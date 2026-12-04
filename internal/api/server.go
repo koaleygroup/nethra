@@ -19,6 +19,7 @@ import (
 
 	"github.com/koaleygroup/nethra/internal/control"
 	"github.com/koaleygroup/nethra/internal/events"
+	"github.com/koaleygroup/nethra/internal/metrics"
 	"github.com/koaleygroup/nethra/internal/model"
 	"github.com/koaleygroup/nethra/internal/version"
 )
@@ -30,6 +31,7 @@ type HTTP struct {
 	RequireToken bool
 	Querier      control.Querier
 	Bus          *events.Bus
+	Counters     *metrics.Counters
 }
 
 // Handler is the HTTP routes, including authentication.
@@ -263,6 +265,8 @@ func (s *HTTP) stream(w http.ResponseWriter, r *http.Request) {
 	if s.Bus == nil {
 		return
 	}
+	s.Counters.SSEClient(1)
+	defer s.Counters.SSEClient(-1)
 	ch, cancel := s.Bus.Subscribe(32)
 	defer cancel()
 	heartbeat := time.NewTicker(15 * time.Second)

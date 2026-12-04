@@ -4,9 +4,12 @@ package storage
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -66,6 +69,26 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	return store, nil
+}
+
+// Backup copies the database with SQLite VACUUM INTO, which uses the online
+// backup API and can run while the daemon is writing.
+func (s *Store) Backup(dest string) error {
+	if s == nil {
+		return errors.New("database is not open")
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	_ = os.Remove(dest)
+	escaped := strings.ReplaceAll(dest, "'", "''")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, err := s.db.Exec(`VACUUM INTO '` + escaped + `'`)
+	if err != nil {
+		return fmt.Errorf("backup database: %w", err)
+	}
+	return nil
 }
 
 // Close releases the database.
