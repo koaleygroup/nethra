@@ -95,6 +95,7 @@ type CollectOptions struct {
 	Neighbors func() (string, error)
 	Sweeper   ARPSweeper
 	Now       func() time.Time
+	LeaseFile string
 }
 
 // Collect reads interfaces, the neighbor table, and runs one ARP sweep.
@@ -137,6 +138,14 @@ func Collect(ctx context.Context, opt CollectOptions) (ScanOutput, error) {
 			continue
 		}
 		observations = append(observations, found...)
+	}
+	if opt.LeaseFile != "" {
+		text, err := readLeaseFile(opt.LeaseFile)
+		if err != nil {
+			snap.Warnings = append(snap.Warnings, "dhcp lease file: "+err.Error())
+		} else {
+			observations = append(observations, ParseLeases(text, now().UTC())...)
+		}
 	}
 	return ScanOutput{Snapshot: snap, Devices: DevicesFrom(observations)}, nil
 }

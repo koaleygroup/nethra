@@ -29,6 +29,8 @@ network:
       enabled: true
     dhcp:
       enabled: false
+      # dnsmasq lease file or ISC dhcpd.leases. Read only when dhcp is enabled.
+      lease_file: ""
     scan_interval: 30s
     interface_refresh: 60s
     # Address sweeps skip IPv4 prefixes larger than this many addresses.

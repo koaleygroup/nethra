@@ -42,7 +42,7 @@ REST API / SSE
 
 - **Language:** Go
 - **Database:** SQLite
-- **Discovery:** ARP, ICMP, mDNS, IPv6 Neighbor Discovery
+- **Discovery:** ARP, ICMP, mDNS, IPv6 Neighbor Discovery, and optional DHCP lease files
 - **API:** REST
 - **Events:** Server-Sent Events (SSE)
 - **Deployment:** Linux daemon

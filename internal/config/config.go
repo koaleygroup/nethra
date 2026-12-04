@@ -101,6 +101,7 @@ type DiscoveryConfig struct {
 	MDNS             bool
 	IPv6             bool
 	DHCP             bool
+	DHCPLeaseFile    string
 	ScanInterval     time.Duration
 	InterfaceRefresh time.Duration
 	MaxSubnetSize    int
@@ -350,6 +351,7 @@ func decode(v *viper.Viper) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	cfg.Network.Discovery.DHCPLeaseFile = stringOr(v, "network.discovery.dhcp.lease_file", "")
 	cfg.Network.Discovery.ScanInterval, err = durationOr(v, "network.discovery.scan_interval", defaultScanInterval)
 	if err != nil {
 		return Config{}, err
@@ -790,6 +792,9 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_NETWORK_DISCOVERY_DHCP_ENABLED", apply: func(cfg *Config, value string) error {
 		return envBool(&cfg.Network.Discovery.DHCP)(cfg, value)
+	}},
+	{key: "NETHRA_NETWORK_DISCOVERY_DHCP_LEASE_FILE", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Network.Discovery.DHCPLeaseFile)(cfg, value)
 	}},
 	{key: "NETHRA_NETWORK_DISCOVERY_SCAN_INTERVAL", apply: func(cfg *Config, value string) error {
 		return envDuration(&cfg.Network.Discovery.ScanInterval)(cfg, value)

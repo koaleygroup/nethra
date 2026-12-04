@@ -237,6 +237,16 @@ func newEngine(log *slog.Logger, cfg config.Config, store *storage.Store) (*agen
 			},
 		)
 	}
+	if cfg.Network.Discovery.DHCP {
+		if cfg.Network.Discovery.DHCPLeaseFile == "" {
+			log.Warn("dhcp discovery is enabled without a lease file")
+		} else {
+			workers = append(workers, discovery.DHCPWorker{
+				Path:     cfg.Network.Discovery.DHCPLeaseFile,
+				Interval: cfg.Network.Discovery.ScanInterval,
+			})
+		}
+	}
 	if cfg.Network.Discovery.ICMP {
 		workers = append(workers, discovery.ICMPWorker{
 			Catalog:  catalog,
@@ -449,7 +459,11 @@ func runScan(ctx context.Context, cfg config.Config, repeat int, interval time.D
 			case <-timer.C:
 			}
 		}
-		scan, err := discovery.Collect(ctx, discovery.CollectOptions{Source: src})
+		opts := discovery.CollectOptions{Source: src}
+		if cfg.Network.Discovery.DHCP {
+			opts.LeaseFile = cfg.Network.Discovery.DHCPLeaseFile
+		}
+		scan, err := discovery.Collect(ctx, opts)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
