@@ -122,13 +122,19 @@ Files:
 Start:
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 Stop:
 
 ```bash
 docker compose down
+```
+
+Watch logs:
+
+```bash
+docker compose logs -f hub agent
 ```
 
 Notes:

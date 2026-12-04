@@ -1,6 +1,10 @@
 services:
   hub:
-    image: nethra
+    entrypoint: ["/usr/local/bin/nethra-hub"]
+    image: nethra:local
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: nethra-hub
     restart: unless-stopped
     network_mode: host
@@ -9,10 +13,14 @@ services:
     volumes:
       - ./configs/docker/hub.yaml:/etc/nethra/config.yaml:ro
       - nethra-hub-data:/var/lib/nethra
-    command: ["nethra-hub", "--config", "/etc/nethra/config.yaml"]
+    command: ["--config", "/etc/nethra/config.yaml"]
 
   agent:
-    image: nethra
+    entrypoint: ["/usr/local/bin/nethra-agent"]
+    image: nethra:local
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: nethra-agent
     restart: unless-stopped
     depends_on:
@@ -23,7 +31,7 @@ services:
     volumes:
       - ./configs/docker/agent.yaml:/etc/nethra/config.yaml:ro
       - nethra-agent-data:/var/lib/nethra
-    command: ["nethra-agent", "--config", "/etc/nethra/config.yaml"]
+    command: ["--config", "/etc/nethra/config.yaml"]
 
 volumes:
   nethra-hub-data:
