@@ -60,6 +60,8 @@ make build
 ./bin/nethrad run
 ```
 
+CI builds a Linux amd64 zip on `main`/`master` and on `v*` tags. Tag pushes also publish a GitHub Release. The zip contains the four binaries, `README.md`, `LICENSE`, `.env.example`, and `configs/` samples. Locally: `make dist`.
+
 Copy `configs/config.example.yaml` to `./config.yaml`, `./configs/config.yaml`, or `/etc/nethra/config.yaml`. Empty `storage.path` uses `/var/lib/nethra/nethra.db` when that directory is writable, otherwise `$XDG_DATA_HOME/nethra/nethra.db`.
 
 ### Programs

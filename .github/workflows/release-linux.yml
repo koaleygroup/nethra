@@ -1,0 +1,74 @@
+name: Release Linux
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Build and package (linux/amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go test ./...
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build binaries
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p bin
+          ldflags="-X github.com/koaleygroup/nethra/internal/version.Version=${VERSION}"
+          go build -trimpath -ldflags "${ldflags}" -o bin/nethrad ./cmd/nethrad
+          go build -trimpath -ldflags "${ldflags}" -o bin/nethra-agent ./cmd/nethra-agent
+          go build -trimpath -ldflags "${ldflags}" -o bin/nethra ./cmd/nethra
+          go build -trimpath -ldflags "${ldflags}" -o bin/nethra-hub ./cmd/nethra-hub
+
+      - name: Package zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          staging="nethra-linux-amd64-${VERSION}"
+          mkdir -p "${staging}/configs/docker"
+          cp bin/nethra bin/nethra-agent bin/nethrad bin/nethra-hub "${staging}/"
+          cp README.md LICENSE .env.example "${staging}/"
+          cp configs/config.example.yaml "${staging}/configs/"
+          cp configs/docker/hub.yaml configs/docker/agent.yaml "${staging}/configs/docker/"
+          zip -r "${staging}.zip" "${staging}"
+          echo "asset=${staging}.zip" >> "$GITHUB_ENV"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nethra-linux-amd64-${{ steps.version.outputs.version }}
+          path: nethra-linux-amd64-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: nethra-linux-amd64-${{ steps.version.outputs.version }}.zip
+          generate_release_notes: true
