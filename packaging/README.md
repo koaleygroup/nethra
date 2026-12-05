@@ -50,7 +50,7 @@ ARP sweeps need `CAP_NET_RAW` (or run with sufficient privileges). Without it, n
 
 ## Links
 
-- Site: [https://koaleygroup.github.io/nethra/](https://koaleygroup.github.io/nethra/)
-- Documentation: [https://koaleygroup.github.io/nethra/docs/](https://koaleygroup.github.io/nethra/docs/)
+- Site: [https://nethra.koaleygroup.dev/](https://nethra.koaleygroup.dev/)
+- Documentation: [https://nethra.koaleygroup.dev/docs/](https://nethra.koaleygroup.dev/docs/)
 - Source: [https://github.com/koaleygroup/nethra](https://github.com/koaleygroup/nethra)
 - Releases: [https://github.com/koaleygroup/nethra/releases](https://github.com/koaleygroup/nethra/releases)

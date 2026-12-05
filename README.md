@@ -4,7 +4,7 @@
 
 Nethra is a lightweight, self-hosted network discovery and monitoring daemon written in Go. It automatically discovers devices on your local network, identifies their manufacturers and device types, and tracks their presence over time.
 
-**Site:** [https://koaleygroup.github.io/nethra/](https://koaleygroup.github.io/nethra/) · **Docs:** [https://koaleygroup.github.io/nethra/docs/](https://koaleygroup.github.io/nethra/docs/) · **Source:** [github.com/koaleygroup/nethra](https://github.com/koaleygroup/nethra)
+**Site:** [https://nethra.koaleygroup.dev/](https://nethra.koaleygroup.dev/) · **Docs:** [https://nethra.koaleygroup.dev/docs/](https://nethra.koaleygroup.dev/docs/) · **Source:** [github.com/koaleygroup/nethra](https://github.com/koaleygroup/nethra)
 
 ## Features
 
@@ -32,7 +32,7 @@ make build
 ./bin/nethra serve   # http://127.0.0.1:8787/
 ```
 
-Full usage, config, Docker, and systemd: see the [documentation](https://koaleygroup.github.io/nethra/docs/).
+Full usage, config, Docker, and systemd: see the [documentation](https://nethra.koaleygroup.dev/docs/).
 
 ## Development
 
