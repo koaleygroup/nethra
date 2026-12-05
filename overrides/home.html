@@ -1,0 +1,185 @@
+{% extends "main.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ 'assets/stylesheets/landing.css' | url }}">
+{% endblock %}
+
+{% block tabs %}
+  {{ super() }}
+  <style>
+    .md-header { position: initial; }
+    .md-main__inner { margin: 0; }
+    .md-content { display: none; }
+    .md-main { flex-grow: 0; }
+    @media screen and (min-width: 60em) {
+      .md-sidebar--secondary { display: none; }
+    }
+    @media screen and (min-width: 76.25em) {
+      .md-sidebar--primary { display: none; }
+    }
+  </style>
+
+  <div class="nx">
+    <section class="nx-hero" aria-label="Nethra">
+      <div class="nx-hero__stage" aria-hidden="true">
+        <svg class="nx-radar" viewBox="0 0 800 560" role="img">
+          <defs>
+            <radialGradient id="nx-glow" cx="50%" cy="55%" r="55%">
+              <stop offset="0%" stop-color="#3ad4ff" stop-opacity="0.28"/>
+              <stop offset="55%" stop-color="#1a7aa0" stop-opacity="0.1"/>
+              <stop offset="100%" stop-color="#05080c" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="800" height="560" fill="url(#nx-glow)"/>
+          <g class="nx-radar__rings" fill="none" stroke="currentColor" stroke-width="1">
+            <circle cx="400" cy="300" r="70"/>
+            <circle cx="400" cy="300" r="140"/>
+            <circle cx="400" cy="300" r="210"/>
+            <circle cx="400" cy="300" r="280"/>
+          </g>
+          <g class="nx-radar__grid" stroke="currentColor" stroke-width="1">
+            <line x1="400" y1="20" x2="400" y2="580"/>
+            <line x1="80" y1="300" x2="720" y2="300"/>
+            <line x1="170" y1="90" x2="630" y2="510"/>
+            <line x1="630" y1="90" x2="170" y2="510"/>
+          </g>
+          <g class="nx-radar__sweep">
+            <path d="M400 300 L400 20 A280 280 0 0 1 650 180 Z" fill="currentColor"/>
+          </g>
+          <g class="nx-nodes" fill="currentColor">
+            <circle class="nx-node nx-node--a" cx="400" cy="300" r="5"/>
+            <circle class="nx-node nx-node--b" cx="520" cy="210" r="4"/>
+            <circle class="nx-node nx-node--c" cx="310" cy="180" r="3.5"/>
+            <circle class="nx-node nx-node--d" cx="250" cy="360" r="4"/>
+            <circle class="nx-node nx-node--e" cx="560" cy="360" r="3.5"/>
+            <circle class="nx-node nx-node--f" cx="470" cy="420" r="3"/>
+            <circle class="nx-node nx-node--g" cx="180" cy="250" r="3"/>
+          </g>
+          <g class="nx-links" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M400 300 L520 210"/>
+            <path d="M400 300 L310 180"/>
+            <path d="M400 300 L250 360"/>
+            <path d="M400 300 L560 360"/>
+            <path d="M520 210 L560 360"/>
+            <path d="M250 360 L180 250"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="nx-hero__copy">
+        <p class="nx-brand">
+          <img class="nx-brand__logo" src="{{ 'assets/nethra.png' | url }}" width="420" height="420" alt="Nethra">
+        </p>
+        <h1 class="nx-tagline">Know what's connected.<br>Know when it connects.</h1>
+        <p class="nx-lede">
+          Self-hosted network discovery and presence tracking in one Go binary —
+          local LAN inventory, history, and a live UI without a cloud account.
+        </p>
+        <div class="nx-actions">
+          <a class="nx-btn nx-btn--primary" href="{{ 'docs/' | url }}">Read the docs</a>
+          <a class="nx-btn nx-btn--ghost" href="{{ 'docs/install/' | url }}">Install</a>
+          <a class="nx-btn nx-btn--ghost" href="{{ config.repo_url }}">GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="nx-section nx-section--signal">
+      <div class="nx-wrap">
+        <h2>Presence you can trust on your own network</h2>
+        <p>
+          Nethra watches your LAN, identifies devices, and keeps first-seen / last-seen
+          history locally in SQLite — no telemetry, no SaaS dependency.
+        </p>
+      </div>
+    </section>
+
+    <section class="nx-section">
+      <div class="nx-wrap">
+        <h2>What it does</h2>
+        <p class="nx-section__lede">Discovery, identity, and continuity — one job each.</p>
+        <ul class="nx-features">
+          <li>
+            <span class="nx-features__label">Discover</span>
+            <strong>Find every host on the wire</strong>
+            <span>ARP, ICMP, mDNS, IPv6 ND, and optional DHCP leases across local interfaces.</span>
+          </li>
+          <li>
+            <span class="nx-features__label">Identify</span>
+            <strong>Name manufacturers and types</strong>
+            <span>Resolve hostnames and OUI data so inventory reads like a roster, not a MAC dump.</span>
+          </li>
+          <li>
+            <span class="nx-features__label">Track</span>
+            <strong>Record joins, leaves, and returns</strong>
+            <span>Session history and live SSE events so you know when something reconnects.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="nx-section nx-section--alt">
+      <div class="nx-wrap">
+        <h2>One binary, four roles</h2>
+        <p class="nx-section__lede">Pick the mode that matches the machine.</p>
+        <div class="nx-modes" role="list">
+          <div class="nx-mode" role="listitem">
+            <code>scan</code>
+            <span>CLI snapshot or query a running process</span>
+          </div>
+          <div class="nx-mode" role="listitem">
+            <code>agent</code>
+            <span>Headless continuous discovery</span>
+          </div>
+          <div class="nx-mode" role="listitem">
+            <code>serve</code>
+            <span>Discovery plus a local web UI</span>
+          </div>
+          <div class="nx-mode" role="listitem">
+            <code>hub</code>
+            <span>Collector for many remote agents</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="nx-section">
+      <div class="nx-wrap nx-start">
+        <h2>Start in a minute</h2>
+        <p class="nx-section__lede">Build, scan, then open the local UI.</p>
+        <pre class="nx-terminal"><code>make build
+./bin/nethra scan
+./bin/nethra serve   # http://127.0.0.1:8787/</code></pre>
+        <div class="nx-actions">
+          <a class="nx-btn nx-btn--primary" href="{{ 'docs/install/' | url }}">Install guide</a>
+          <a class="nx-btn nx-btn--ghost" href="{{ 'docs/docker/' | url }}">Docker &amp; hub</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="nx-footer">
+      <div class="nx-wrap nx-footer__inner">
+        <div class="nx-footer__brand">
+          <img class="nx-footer__logo" src="{{ 'assets/nethra.png' | url }}" width="160" height="160" alt="Nethra">
+          <span class="nx-footer__tag">Know what's connected. Know when it connects.</span>
+        </div>
+        <nav class="nx-footer__nav" aria-label="Footer">
+          <a href="{{ 'docs/' | url }}">Docs</a>
+          <a href="{{ config.repo_url }}">GitHub</a>
+          <a href="{{ config.repo_url }}/releases">Releases</a>
+          <a href="{{ config.repo_url }}/blob/main/LICENSE">MIT License</a>
+          <a href="https://koaleygroup.dev">koaleygroup.dev</a>
+        </nav>
+        <p class="nx-footer__meta">
+          © 2026 <a href="https://koaleygroup.dev">Koaley Group</a> · Self-hosted · No cloud required
+        </p>
+      </div>
+    </footer>
+  </div>
+{% endblock %}
+
+{% block content %}{% endblock %}
+{% block footer %}{% endblock %}
