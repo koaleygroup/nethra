@@ -133,12 +133,14 @@ type UplinkConfig struct {
 
 // HubConfig is used by nethra-hub.
 type HubConfig struct {
-	Host   string
-	Port   int
-	Token  string
-	Path   string
-	Driver string
-	DSN    string
+	Host              string
+	Port              int
+	Token             string // deprecated; ignored for hub HTTP auth
+	BootstrapUser     string
+	BootstrapPassword string
+	Path              string
+	Driver            string
+	DSN               string
 }
 
 // ControlConfig is the local socket the nethra CLI will use when HTTP is off.
@@ -241,14 +243,19 @@ func (c Config) Validate() error {
 	if c.Hub.Port < 1 || c.Hub.Port > 65535 {
 		errs = append(errs, errors.New("hub.port must be between 1 and 65535"))
 	}
-	if !LoopbackHost(c.Hub.Host) && strings.TrimSpace(c.Hub.Token) == "" && c.Hub.Host != "" {
-		errs = append(errs, errors.New("hub.token is required when hub.host is not loopback"))
-	}
 	if c.API.Enabled && !LoopbackHost(c.API.Host) && strings.TrimSpace(c.API.Token) == "" {
 		errs = append(errs, errors.New("api.token is required when api.host is not loopback"))
 	}
 	if c.Uplink.Enabled && strings.TrimSpace(c.Uplink.URL) == "" {
 		errs = append(errs, errors.New("uplink.url is required when uplink is enabled"))
+	}
+	if c.Uplink.Enabled && strings.TrimSpace(c.Uplink.Token) == "" {
+		errs = append(errs, errors.New("uplink.token is required when uplink is enabled"))
+	}
+	bootUser := strings.TrimSpace(c.Hub.BootstrapUser)
+	bootPass := strings.TrimSpace(c.Hub.BootstrapPassword)
+	if (bootUser == "") != (bootPass == "") {
+		errs = append(errs, errors.New("hub.bootstrap_user and hub.bootstrap_password must be set together"))
 	}
 	if strings.TrimSpace(c.Uplink.URL) != "" {
 		if err := validateUplinkURL(c.Uplink.URL); err != nil {
@@ -420,6 +427,8 @@ func decode(v *viper.Viper) (Config, error) {
 		return Config{}, err
 	}
 	cfg.Hub.Token = stringOr(v, "hub.token", "")
+	cfg.Hub.BootstrapUser = stringOr(v, "hub.bootstrap_user", "")
+	cfg.Hub.BootstrapPassword = stringOr(v, "hub.bootstrap_password", "")
 	cfg.Hub.Path = stringOr(v, "hub.storage", "")
 	cfg.Hub.Driver = stringOr(v, "hub.driver", "sqlite")
 	cfg.Hub.DSN = stringOr(v, "hub.dsn", "")
@@ -883,6 +892,12 @@ var envSpecs = []envSpec{
 	}},
 	{key: "NETHRA_HUB_TOKEN", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Hub.Token)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_BOOTSTRAP_USER", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.BootstrapUser)(cfg, value)
+	}},
+	{key: "NETHRA_HUB_BOOTSTRAP_PASSWORD", apply: func(cfg *Config, value string) error {
+		return envString(&cfg.Hub.BootstrapPassword)(cfg, value)
 	}},
 	{key: "NETHRA_HUB_STORAGE", apply: func(cfg *Config, value string) error {
 		return envString(&cfg.Hub.Path)(cfg, value)

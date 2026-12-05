@@ -23,15 +23,13 @@ func NewHubCommand() *cobra.Command {
 		Use:   "nethra-hub",
 		Short: "Collect inventories from Nethra agents",
 		Long: `nethra-hub stores a copy of each agent's devices and events.
-Agents keep their own database and keep discovering while the hub is unreachable.`,
+Agents keep their own database and keep discovering while the hub is unreachable.
+Provision agents in the admin UI and mint push-only API keys for uplink.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
 			cfg, source, err := flags.load(config.Overrides{})
 			if err != nil {
 				return err
-			}
-			if !config.LoopbackHost(cfg.Hub.Host) && cfg.Hub.Token == "" {
-				return errors.New("hub.token is required when hub.host is not loopback")
 			}
 			log, err := logging.New(cfg.App.LogLevel, cfg.App.LogFormat)
 			if err != nil {
@@ -51,11 +49,24 @@ Agents keep their own database and keep discovering while the hub is unreachable
 				return err
 			}
 			defer db.Close()
+			n, err := db.UserCount()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				if cfg.Hub.BootstrapUser == "" || cfg.Hub.BootstrapPassword == "" {
+					return errors.New("hub has no users; set hub.bootstrap_user and hub.bootstrap_password")
+				}
+				if err := db.BootstrapAdmin(cfg.Hub.BootstrapUser, cfg.Hub.BootstrapPassword); err != nil {
+					return err
+				}
+				log.Info("bootstrap admin created", "username", cfg.Hub.BootstrapUser)
+			}
 			addr := net.JoinHostPort(cfg.Hub.Host, strconv.Itoa(cfg.Hub.Port))
 			log.Info("starting", "version", version.Version, "config", source, "addr", addr)
 			server := &http.Server{
 				Addr:              addr,
-				Handler:           hub.Handler(db, cfg.Hub.Token),
+				Handler:           hub.Handler(db),
 				ReadHeaderTimeout: 5 * time.Second,
 				ReadTimeout:       30 * time.Second,
 				IdleTimeout:       60 * time.Second,

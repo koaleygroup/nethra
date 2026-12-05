@@ -67,10 +67,13 @@ uplink:
   agent_id: ""
 
 hub:
-  # Used by nethra-hub. A non-loopback host requires a token.
+  # Used by nethra-hub. Dashboard auth uses users; agent push uses per-agent keys.
   host: 127.0.0.1
   port: 8788
-  token: ""
+  token: "" # deprecated
+  # Created only when the hub has no users yet.
+  bootstrap_user: ""
+  bootstrap_password: ""
   storage: ""
   # sqlite uses storage. postgres uses dsn and leaves agent databases on SQLite.
   driver: sqlite

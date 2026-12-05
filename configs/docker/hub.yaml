@@ -51,7 +51,10 @@ uplink:
 hub:
   host: 0.0.0.0
   port: 8788
-  token: "change-me-hub-token"
+  # Deprecated; hub auth uses dashboard users + agent push keys.
+  token: ""
+  bootstrap_user: admin
+  bootstrap_password: change-me-admin
   storage: /var/lib/nethra/hub.db
   driver: sqlite
   dsn: ""

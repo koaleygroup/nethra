@@ -127,6 +127,7 @@ network:
 	t.Setenv("NETHRA_NETWORK_DISCOVERY_MAX_SUBNET_SIZE", "2048")
 	t.Setenv("NETHRA_UPLINK_ENABLED", "true")
 	t.Setenv("NETHRA_UPLINK_URL", "https://hub.example/agents")
+	t.Setenv("NETHRA_UPLINK_TOKEN", "push-key")
 	cfg, _, err := Load(path, Overrides{})
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +135,7 @@ network:
 	if cfg.App.LogLevel != "debug" || !cfg.API.Enabled || cfg.Network.Discovery.MaxSubnetSize != 2048 {
 		t.Fatalf("cfg = %+v api=%+v discovery=%+v", cfg.App, cfg.API, cfg.Network.Discovery)
 	}
-	if !cfg.Uplink.Enabled || cfg.Uplink.URL != "https://hub.example/agents" {
+	if !cfg.Uplink.Enabled || cfg.Uplink.URL != "https://hub.example/agents" || cfg.Uplink.Token != "push-key" {
 		t.Fatalf("uplink = %+v", cfg.Uplink)
 	}
 
@@ -162,6 +163,7 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		{name: "mixed include", yaml: "network:\n  interfaces:\n    include: [auto, eth0]\n"},
 		{name: "huge subnet", yaml: "network:\n  discovery:\n    max_subnet_size: 99999999\n"},
 		{name: "uplink without url", yaml: "uplink:\n  enabled: true\n"},
+		{name: "uplink without token", yaml: "uplink:\n  enabled: true\n  url: https://hub.example\n"},
 		{name: "bad uplink scheme", yaml: "uplink:\n  url: ftp://hub.example\n"},
 		{name: "bad duration", yaml: "network:\n  discovery:\n    scan_interval: yesterday\n"},
 		{name: "zero duration", yaml: "network:\n  discovery:\n    scan_interval: 0s\n"},

@@ -7,12 +7,30 @@ import (
 	"testing"
 	"time"
 
-	"github.com/koaleygroup/nethra/internal/control"
 	"github.com/koaleygroup/nethra/internal/hub"
 	"github.com/koaleygroup/nethra/internal/model"
 	"github.com/koaleygroup/nethra/internal/presence"
 	"github.com/koaleygroup/nethra/internal/storage"
 )
+
+func provision(t *testing.T, db *hub.DB, agentID string) string {
+	t.Helper()
+	if err := db.BootstrapAdmin("admin", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	admin, err := db.AuthenticateUser("admin", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.CreateAgent(agentID, "", "", agentID, admin.ID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	minted, err := db.MintAgentToken(agentID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return minted.Key
+}
 
 func TestCatchUpSendsStoredEvents(t *testing.T) {
 	db, err := hub.Open(filepath.Join(t.TempDir(), "hub.db"))
@@ -20,7 +38,8 @@ func TestCatchUpSendsStoredEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	ts := httptest.NewServer(hub.Handler(db, ""))
+	key := provision(t, db, "lab")
+	ts := httptest.NewServer(hub.Handler(db))
 	defer ts.Close()
 	store, err := storage.Open(filepath.Join(t.TempDir(), "agent.db"))
 	if err != nil {
@@ -34,7 +53,7 @@ func TestCatchUpSendsStoredEvents(t *testing.T) {
 	}, nil, []presence.Event{{Type: presence.EventJoined, DeviceID: "aa:bb:cc:dd:ee:ff", At: at}}, storage.Classification{}); err != nil {
 		t.Fatal(err)
 	}
-	client := &Client{URL: ts.URL, AgentID: "lab", Store: store, Client: ts.Client()}
+	client := &Client{URL: ts.URL, Token: key, AgentID: "lab", Store: store, Client: ts.Client()}
 	if _, err := client.catchUp(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -56,9 +75,10 @@ func TestPushReachesHubQuery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	ts := httptest.NewServer(hub.Handler(db, "secret"))
+	key := provision(t, db, "lab")
+	ts := httptest.NewServer(hub.Handler(db))
 	defer ts.Close()
-	client := &Client{URL: ts.URL, Token: "secret", AgentID: "lab", Name: "nethra", Version: "test", Client: ts.Client()}
+	client := &Client{URL: ts.URL, Token: key, AgentID: "lab", Name: "nethra", Version: "test", Client: ts.Client()}
 	if err := client.Announce(t.Context(), hub.Registration{Agent: hub.Agent{ID: "lab", Name: "nethra"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -70,17 +90,18 @@ func TestPushReachesHubQuery(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	resp, err := control.CallHTTP(ts.URL, "secret", control.Request{Op: "devices"})
+	devices, err := db.Devices("lab")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(resp.Devices) != 1 || resp.Devices[0].ID != "lab|aa:bb:cc:dd:ee:ff" || resp.Devices[0].AgentID != "lab" {
-		t.Fatalf("devices = %+v", resp.Devices)
+	if len(devices) != 1 || devices[0].ID != "lab|aa:bb:cc:dd:ee:ff" || devices[0].AgentID != "lab" {
+		t.Fatalf("devices = %+v", devices)
 	}
 	denied, err := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/devices", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	denied.Header.Set("Authorization", "Bearer "+key)
 	got, err := ts.Client().Do(denied)
 	if err != nil {
 		t.Fatal(err)

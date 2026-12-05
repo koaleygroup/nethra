@@ -88,9 +88,9 @@ nethrad backup /var/backups/nethra.db
 nethra-hub
 ```
 
-`nethra` uses the daemon HTTP listener when `api.enabled` is true and the control socket otherwise. A non-loopback HTTP or hub bind requires a bearer token. `nethra-agent` never listens.
+`nethra` uses the daemon HTTP listener when `api.enabled` is true and the control socket otherwise. A non-loopback daemon HTTP bind requires `api.token`. `nethra-agent` never listens.
 
-When HTTP is enabled, `nethrad` and `nethra-hub` serve the admin UI at `/`. It is a client of `/api/v1` only. Paste the bearer token into the Token field when the listener is not on loopback.
+When HTTP is enabled, `nethrad` and `nethra-hub` serve the admin UI at `/`. On the hub, sign in with a dashboard user; provision agents there and mint push-only API keys. On `nethrad`, paste `api.token` into the Token field when the listener is not on loopback.
 
 ARP sweeps need `CAP_NET_RAW`. Without it, neighbor-table discovery still runs and the sweep is reported as a warning.
 
@@ -124,8 +124,24 @@ Setup:
 
 ```bash
 cp .env.example .env
-# edit .env: token, host/port, agent id
-docker compose up --build -d
+# edit bootstrap admin password / host / port
+docker compose up --build -d hub
+```
+
+1. Open `http://127.0.0.1:8788/` and sign in with the bootstrap admin.
+2. On **Agents**, register an agent (`name`, location/room, description, optional stable id).
+3. Copy the one-time push API key.
+4. Put the key and matching agent id in `.env`:
+
+```bash
+NETHRA_UPLINK_AGENT_ID=home-agent-1
+NETHRA_UPLINK_TOKEN=nethra_...
+```
+
+5. Start the agent:
+
+```bash
+docker compose up -d agent
 ```
 
 Stop:
@@ -147,8 +163,8 @@ Notes:
   directly on the host at `NETHRA_HUB_HOST:NETHRA_HUB_PORT`
   (default `0.0.0.0:8788`).
 - Both containers add `CAP_NET_RAW` for ARP and related discovery probes.
-- The agent pushes to `NETHRA_UPLINK_URL` using `NETHRA_UPLINK_TOKEN`.
-- Change `NETHRA_HUB_TOKEN` and matching `NETHRA_UPLINK_TOKEN` before exposing beyond localhost.
+- Hub dashboard auth uses username/password sessions (`NETHRA_HUB_BOOTSTRAP_*` creates the first admin).
+- Agent push keys authenticate only `register`, `heartbeat`, and `push`.
 - Env vars beat YAML. Compose passes the `NETHRA_*` values from `.env`.
 
 Port / bind overrides (`.env`):

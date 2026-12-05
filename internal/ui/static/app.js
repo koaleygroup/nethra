@@ -1,12 +1,19 @@
 const types = ["unknown", "computer", "laptop", "desktop", "phone", "tablet", "television", "printer", "router", "access_point", "network_device", "iot", "server", "other"];
-const state = { page: "devices", filter: "all", query: "", devices: [], events: [], networks: [], agents: [], groups: [], activity: [], hub: false, current: null };
+const state = {
+  page: "devices", filter: "all", query: "", devices: [], events: [], networks: [],
+  agents: [], users: [], groups: [], activity: [], hub: false, user: null, current: null,
+};
 
 const view = document.getElementById("view");
 const summary = document.getElementById("summary");
 const side = document.getElementById("side");
 const scrim = document.getElementById("scrim");
 const menu = document.getElementById("menu");
+const loginScreen = document.getElementById("login-screen");
+const appShell = document.getElementById("app-shell");
 const tokenInput = document.getElementById("token");
+const tokenWrap = document.getElementById("token-wrap");
+const sessionWrap = document.getElementById("session-wrap");
 tokenInput.value = sessionStorage.getItem("nethra.token") || "";
 tokenInput.addEventListener("change", () => {
   sessionStorage.setItem("nethra.token", tokenInput.value.trim());
@@ -15,16 +22,23 @@ tokenInput.addEventListener("change", () => {
 
 function headers(json) {
   const out = { Accept: "application/json" };
-  const token = tokenInput.value.trim();
-  if (token) out.Authorization = "Bearer " + token;
+  if (!state.hub) {
+    const token = tokenInput.value.trim();
+    if (token) out.Authorization = "Bearer " + token;
+  }
   if (json) out["Content-Type"] = "application/json";
   return out;
 }
 
 async function api(path, options) {
-  const response = await fetch(path, Object.assign({ headers: headers(options && options.body) }, options));
+  const opts = Object.assign({ credentials: "include", headers: headers(options && options.body) }, options || {});
+  const response = await fetch(path, opts);
   if (response.status === 401) {
-    toast("The API token was rejected.", true);
+    if (state.hub) {
+      showLogin("Session expired. Sign in again.");
+    } else {
+      toast("The API token was rejected.", true);
+    }
     throw new Error("unauthorized");
   }
   if (response.status === 204) return null;
@@ -55,6 +69,31 @@ function pill(online, label) {
   return `<span class="sak-pill ${online ? "ok" : "bad"}">${esc(label || (online ? "online" : "offline"))}</span>`;
 }
 
+function showLogin(message) {
+  state.user = null;
+  loginScreen.hidden = false;
+  appShell.hidden = true;
+  const err = document.getElementById("login-error");
+  if (message) {
+    err.textContent = message;
+    err.hidden = false;
+  } else {
+    err.hidden = true;
+  }
+}
+
+function showApp() {
+  loginScreen.hidden = true;
+  appShell.hidden = false;
+  tokenWrap.hidden = state.hub;
+  sessionWrap.hidden = !state.hub;
+  document.getElementById("agents-nav").hidden = !state.hub;
+  document.getElementById("users-nav").hidden = !(state.hub && state.user && state.user.role === "admin");
+  if (state.user) {
+    document.getElementById("session-user").textContent = state.user.username + " · " + state.user.role;
+  }
+}
+
 function setSide(open) {
   side.classList.toggle("open", open);
   menu.setAttribute("aria-expanded", open ? "true" : "false");
@@ -79,6 +118,7 @@ document.querySelectorAll("[data-page]").forEach((button) => {
     document.querySelectorAll("[data-page]").forEach((el) => el.classList.toggle("on", el === button));
     document.getElementById("crumb").textContent = button.title;
     if (state.page === "events") side.dataset.mode = "";
+    else if (state.page === "agents" || state.page === "users") setSideNav(button.title, false);
     else setSideNav(button.title, state.page === "devices");
     setSide(false);
     load();
@@ -113,6 +153,30 @@ document.getElementById("theme").addEventListener("click", () => {
 const savedTheme = localStorage.getItem("nethra.theme");
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 
+document.getElementById("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const body = await api("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username: document.getElementById("login-user").value,
+        password: document.getElementById("login-pass").value,
+      }),
+    });
+    state.hub = true;
+    state.user = body.user;
+    showApp();
+    await load();
+  } catch (err) {
+    showLogin(err.message === "unauthorized" ? "Invalid credentials." : err.message);
+  }
+});
+
+document.getElementById("logout").addEventListener("click", async () => {
+  try { await api("/api/v1/auth/logout", { method: "POST" }); } catch (_) { }
+  showLogin("");
+});
+
 function openOverlay(id) { document.getElementById(id).hidden = false; }
 function closeOverlay(node) { node.hidden = true; }
 document.querySelectorAll(".sak-overlay").forEach((overlay) => {
@@ -124,6 +188,21 @@ document.addEventListener("keydown", (event) => {
   setSide(false);
   document.querySelectorAll(".sak-overlay:not([hidden])").forEach(closeOverlay);
 });
+
+document.getElementById("copy-key").addEventListener("click", async () => {
+  const value = document.getElementById("key-value").textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+    toast("API key copied.");
+  } catch (_) {
+    toast("Copy failed.", true);
+  }
+});
+
+function showKey(key) {
+  document.getElementById("key-value").textContent = key;
+  openOverlay("key-modal");
+}
 
 function matches(device) {
   if (state.filter === "online" && !device.is_online) return false;
@@ -138,6 +217,7 @@ function render() {
   else if (state.page === "events") renderEvents();
   else if (state.page === "networks") renderNetworks();
   else if (state.page === "report") renderReport();
+  else if (state.page === "users") renderUsers();
   else renderAgents();
 }
 
@@ -188,21 +268,105 @@ function renderReport() {
 }
 
 function renderAgents() {
-  const rows = state.agents.filter((agent) => !state.query || (agent.id + " " + agent.name).toLowerCase().includes(state.query));
+  const rows = state.agents.filter((agent) => !state.query || (agent.id + " " + agent.name + " " + (agent.location || "")).toLowerCase().includes(state.query));
   summary.textContent = rows.length + " agent" + (rows.length === 1 ? "" : "s");
-  if (!rows.length) { view.innerHTML = `<div class="empty">No agents have registered.</div>`; return; }
-  view.innerHTML = `<div class="sak-tblwrap"><table class="sak-tbl"><thead><tr><th>Name</th><th>ID</th><th>Version</th><th>Last seen</th></tr></thead><tbody>
-    ${rows.map((agent) => `<tr class="clickable" data-agent="${esc(agent.id)}"><td>${esc(agent.name)}</td><td class="mono">${esc(agent.id)}</td><td>${esc(agent.version || "")}</td><td class="mono">${esc(when(agent.seen_at))}</td></tr>`).join("")}
-  </tbody></table></div>`;
-  view.querySelectorAll("tr.clickable").forEach((row) => row.addEventListener("click", () => {
+  const form = `<form id="agent-form" style="margin-bottom:18px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end">
+    <label class="sak-field"><span>Name</span><input id="agent-name" required placeholder="Home lab"></label>
+    <label class="sak-field"><span>Location / room</span><input id="agent-location" placeholder="Living room"></label>
+    <label class="sak-field"><span>Description</span><input id="agent-desc" placeholder="Optional notes"></label>
+    <label class="sak-field"><span>Agent ID</span><input id="agent-id" placeholder="optional stable id"></label>
+    <button class="sak-btn" type="submit">Register agent</button>
+  </form>`;
+  const table = rows.length ? `<div class="sak-tblwrap"><table class="sak-tbl"><thead><tr><th>Name</th><th>ID</th><th>Location</th><th>Version</th><th>Last seen</th><th></th></tr></thead><tbody>
+    ${rows.map((agent) => `<tr>
+      <td>${esc(agent.name)}</td>
+      <td class="mono">${esc(agent.id)}</td>
+      <td>${esc(agent.location || "")}</td>
+      <td>${esc(agent.version || "")}</td>
+      <td class="mono">${esc(when(agent.seen_at))}</td>
+      <td><button class="sak-btn outline sm" type="button" data-mint="${esc(agent.id)}">Mint key</button>
+          <button class="sak-btn hint sm" type="button" data-open-agent="${esc(agent.id)}">Devices</button></td>
+    </tr>`).join("")}
+  </tbody></table></div>` : `<div class="empty">No agents yet. Register one to mint a push key.</div>`;
+  view.innerHTML = form + table;
+  document.getElementById("agent-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const body = await api("/api/v1/agents", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("agent-name").value,
+          location: document.getElementById("agent-location").value,
+          description: document.getElementById("agent-desc").value,
+          id: document.getElementById("agent-id").value,
+        }),
+      });
+      toast("Agent registered.");
+      showKey(body.key);
+      await load();
+    } catch (err) { toast(err.message, true); }
+  });
+  view.querySelectorAll("[data-mint]").forEach((button) => button.addEventListener("click", async () => {
+    try {
+      const body = await api("/api/v1/agents/" + encodeURIComponent(button.dataset.mint) + "/tokens", { method: "POST" });
+      showKey(body.key);
+      toast("New push key minted.");
+    } catch (err) { toast(err.message, true); }
+  }));
+  view.querySelectorAll("[data-open-agent]").forEach((button) => button.addEventListener("click", () => {
     state.page = "devices";
     state.filter = "all";
-    state.query = row.dataset.agent;
-    document.getElementById("search").value = row.dataset.agent;
+    state.query = button.dataset.openAgent;
+    document.getElementById("search").value = button.dataset.openAgent;
     document.querySelectorAll("[data-page]").forEach((el) => el.classList.toggle("on", el.dataset.page === "devices"));
     document.getElementById("crumb").textContent = "Devices";
     load();
   }));
+}
+
+function renderUsers() {
+  const rows = state.users.filter((user) => !state.query || (user.username + " " + user.role).toLowerCase().includes(state.query));
+  summary.textContent = rows.length + " user" + (rows.length === 1 ? "" : "s");
+  const form = `<form id="user-form" style="margin-bottom:18px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end">
+    <label class="sak-field"><span>Username</span><input id="user-name" required></label>
+    <label class="sak-field"><span>Password</span><input id="user-pass" type="password" required></label>
+    <label class="sak-field"><span>Role</span><select id="user-role"><option value="user">user</option><option value="admin">admin</option></select></label>
+    <button class="sak-btn" type="submit">Create user</button>
+  </form>
+  <form id="bind-form" style="margin-bottom:18px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end">
+    <label class="sak-field"><span>User</span><select id="bind-user">${state.users.map((user) => `<option value="${esc(user.id)}">${esc(user.username)}</option>`).join("")}</select></label>
+    <label class="sak-field"><span>Agent</span><select id="bind-agent">${state.agents.map((agent) => `<option value="${esc(agent.id)}">${esc(agent.name)} (${esc(agent.id)})</option>`).join("")}</select></label>
+    <button class="sak-btn outline" type="submit">Bind agent</button>
+  </form>`;
+  const table = rows.length ? `<div class="sak-tblwrap"><table class="sak-tbl"><thead><tr><th>Username</th><th>Role</th><th>Created</th></tr></thead><tbody>
+    ${rows.map((user) => `<tr><td>${esc(user.username)}</td><td>${esc(user.role)}</td><td class="mono">${esc(when(user.created_at))}</td></tr>`).join("")}
+  </tbody></table></div>` : `<div class="empty">No users.</div>`;
+  view.innerHTML = form + table;
+  document.getElementById("user-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      await api("/api/v1/users", {
+        method: "POST",
+        body: JSON.stringify({
+          username: document.getElementById("user-name").value,
+          password: document.getElementById("user-pass").value,
+          role: document.getElementById("user-role").value,
+        }),
+      });
+      toast("User created.");
+      await load();
+    } catch (err) { toast(err.message, true); }
+  });
+  document.getElementById("bind-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const userID = document.getElementById("bind-user").value;
+    const agentID = document.getElementById("bind-agent").value;
+    if (!userID || !agentID) { toast("Select a user and agent.", true); return; }
+    try {
+      await api("/api/v1/users/" + encodeURIComponent(userID) + "/agents/" + encodeURIComponent(agentID), { method: "POST" });
+      toast("Agent bound to user.");
+    } catch (err) { toast(err.message, true); }
+  });
 }
 
 async function load() {
@@ -222,12 +386,18 @@ async function load() {
       const activity = await api("/api/v1/reports/activity");
       state.groups = topology.groups || [];
       state.activity = activity.activity || [];
+    } else if (state.page === "users") {
+      const users = await api("/api/v1/users");
+      const agents = await api("/api/v1/agents");
+      state.users = users.users || [];
+      state.agents = agents.agents || [];
     } else {
       const body = await api("/api/v1/agents");
       state.agents = body.agents || [];
     }
     render();
   } catch (err) {
+    if (err.message === "unauthorized" && state.hub) return;
     summary.textContent = "";
     view.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
   }
@@ -315,12 +485,23 @@ document.getElementById("confirm-yes").addEventListener("click", async () => {
 });
 
 async function boot() {
-  try {
-    const agents = await api("/api/v1/agents");
+  const me = await fetch("/api/v1/auth/me", { credentials: "include", headers: { Accept: "application/json" } });
+  if (me.status === 200) {
+    const body = await me.json();
     state.hub = true;
-    state.agents = agents.agents || [];
-    document.getElementById("agents-nav").hidden = false;
-  } catch (_) { /* daemon has no agent list */ }
+    state.user = body.user;
+    showApp();
+    await load();
+    return;
+  }
+  if (me.status === 401) {
+    state.hub = true;
+    showLogin("");
+    return;
+  }
+  // Daemon / older hosts: no hub auth routes.
+  state.hub = false;
+  showApp();
   await load();
 }
 boot();

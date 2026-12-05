@@ -49,7 +49,9 @@ uplink:
   enabled: true
   # With host networking, the hub is reachable on localhost.
   url: http://127.0.0.1:8788
-  token: "change-me-hub-token"
+  # Paste the push-only API key minted in the hub admin UI.
+  token: ""
+  # Must match the provisioned agent id from the hub UI.
   agent_id: "home-agent-1"
 
 hub:
