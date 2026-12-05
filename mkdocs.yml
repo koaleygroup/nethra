@@ -31,6 +31,10 @@ theme:
     - content.code.copy
     - search.suggest
 
+extra:
+  analytics:
+    provider: custom
+
 extra_css:
   - assets/stylesheets/landing.css
 
