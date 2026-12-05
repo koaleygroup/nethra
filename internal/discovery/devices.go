@@ -91,11 +91,12 @@ func mapKeys(set map[string]struct{}) []string {
 
 // CollectOptions drives one local discovery pass.
 type CollectOptions struct {
-	Source    network.Source
-	Neighbors func() (string, error)
-	Sweeper   ARPSweeper
-	Now       func() time.Time
-	LeaseFile string
+	Source        network.Source
+	Neighbors     func() (string, error)
+	IPv6Neighbors func() (string, error)
+	Sweeper       ARPSweeper
+	Now           func() time.Time
+	LeaseFile     string
 }
 
 // Collect reads interfaces, the neighbor table, and runs one ARP sweep.
@@ -124,8 +125,12 @@ func Collect(ctx context.Context, opt CollectOptions) (ScanOutput, error) {
 	} else {
 		observations = append(observations, ParseARPTable(text, now().UTC())...)
 	}
-	if readIPv6Neighbors != nil {
-		text, err := readIPv6Neighbors()
+	readIPv6 := opt.IPv6Neighbors
+	if readIPv6 == nil {
+		readIPv6 = readIPv6Neighbors
+	}
+	if readIPv6 != nil {
+		text, err := readIPv6()
 		if err != nil {
 			snap.Warnings = append(snap.Warnings, "ipv6 neighbors: "+err.Error())
 		} else {

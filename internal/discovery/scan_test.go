@@ -101,9 +101,10 @@ func TestCollectKeepsSweepFailureAsWarning(t *testing.T) {
 		}},
 	}}}}
 	out, err := Collect(context.Background(), CollectOptions{
-		Source:    src,
-		Neighbors: func() (string, error) { return "", nil },
-		Sweeper:   fakeSweeper{err: errSweep},
+		Source:        src,
+		Neighbors:     func() (string, error) { return "", nil },
+		IPv6Neighbors: func() (string, error) { return "", nil },
+		Sweeper:       fakeSweeper{err: errSweep},
 	})
 	if err != nil {
 		t.Fatal(err)
