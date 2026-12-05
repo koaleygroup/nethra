@@ -36,6 +36,7 @@ go.work.sum
 idea.md
 .idea/
 
-# Built binaries
+# Built binaries and docs site
 /bin/
 /dist/
+/site/

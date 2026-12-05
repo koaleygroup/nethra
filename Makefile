@@ -7,7 +7,7 @@ LDFLAGS := -X github.com/koaleygroup/nethra/internal/version.Version=$(VERSION)
 STAGING := $(DIST_DIR)/nethra-$(GOOS)-$(GOARCH)-$(VERSION)
 ZIP := $(DIST_DIR)/nethra-$(GOOS)-$(GOARCH)-$(VERSION).zip
 
-.PHONY: build test race vet fmt dist clean
+.PHONY: build test race vet fmt docs docs-serve dist clean
 
 build:
 	mkdir -p $(BIN_DIR)
@@ -25,14 +25,23 @@ vet:
 fmt:
 	gofmt -w .
 
-# Linux package used by CI. Builds a static binary and zips docs/config samples.
+docs:
+	python3 -m pip install -q -r requirements-docs.txt
+	mkdocs build --strict
+
+docs-serve:
+	python3 -m pip install -q -r requirements-docs.txt
+	mkdocs serve
+
+# Linux package used by CI. Builds a static binary and zips packaging docs/config samples.
 dist:
 	mkdir -p $(STAGING)/configs/docker
 	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o $(STAGING)/nethra ./cmd/nethra
-	cp README.md LICENSE .env.example $(STAGING)/
+	cp packaging/README.md $(STAGING)/README.md
+	cp LICENSE .env.example $(STAGING)/
 	cp configs/config.example.yaml $(STAGING)/configs/
 	cp configs/docker/hub.yaml configs/docker/agent.yaml $(STAGING)/configs/docker/
 	cd $(DIST_DIR) && zip -r $(notdir $(ZIP)) $(notdir $(STAGING))
 
 clean:
-	rm -rf $(BIN_DIR) $(DIST_DIR)
+	rm -rf $(BIN_DIR) $(DIST_DIR) site

@@ -50,7 +50,8 @@ jobs:
           staging="nethra-linux-amd64-${VERSION}"
           mkdir -p "${staging}/configs/docker"
           cp bin/nethra "${staging}/"
-          cp README.md LICENSE .env.example "${staging}/"
+          cp packaging/README.md "${staging}/README.md"
+          cp LICENSE .env.example "${staging}/"
           cp configs/config.example.yaml "${staging}/configs/"
           cp configs/docker/hub.yaml configs/docker/agent.yaml "${staging}/configs/docker/"
           zip -r "${staging}.zip" "${staging}"
@@ -69,3 +70,43 @@ jobs:
         with:
           files: nethra-linux-amd64-${{ steps.version.outputs.version }}.zip
           generate_release_notes: true
+
+  docs:
+    name: Publish docs
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build docs
+        run: |
+          python -m pip install -r requirements-docs.txt
+          mkdocs build --strict
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
