@@ -2,7 +2,7 @@
 
 **Know what's connected. Know when it connects.**
 
-This package is the Linux amd64 release of the `nethra` binary plus sample configs.
+This package is a Linux release of the `nethra` binary plus sample configs (amd64 or arm64).
 
 ## Quick start
 

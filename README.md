@@ -40,10 +40,11 @@ Full usage, config, Docker, and systemd: see the [documentation](https://koaleyg
 make test
 make docs        # builds MkDocs into ./site
 make docs-serve  # local preview
-make dist        # linux amd64 zip (uses packaging/README.md)
+make dist                 # linux amd64 zip (uses packaging/README.md)
+make dist GOARCH=arm64    # linux arm64 zip
 ```
 
-CI builds a Linux amd64 zip on `main`/`master` and on `v*` tags. Tag pushes also publish a GitHub Release and deploy docs to GitHub Pages. The release zip includes the binary, a short usage README, `LICENSE`, `.env.example`, and `configs/` samples.
+CI builds Linux amd64 and arm64 zips on `main`/`master` and on `v*` tags. Tag pushes also publish a GitHub Release and deploy docs to GitHub Pages. Each release zip includes the binary, a short usage README, `LICENSE`, `.env.example`, and `configs/` samples.
 
 > Nethra is under active development. Features and interfaces are subject to change.
 

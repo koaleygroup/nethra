@@ -11,8 +11,14 @@ permissions:
 
 jobs:
   linux:
-    name: Build and package (linux/amd64)
+    name: Build and package (linux/${{ matrix.goarch }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goarch: amd64
+          - goarch: arm64
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,6 +29,7 @@ jobs:
           go-version-file: go.mod
 
       - name: Test
+        if: matrix.goarch == 'amd64'
         run: go test ./...
 
       - name: Version
@@ -38,6 +45,8 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
         run: |
           mkdir -p bin
           ldflags="-X github.com/koaleygroup/nethra/internal/version.Version=${VERSION}"
@@ -46,8 +55,9 @@ jobs:
       - name: Package zip
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          GOARCH: ${{ matrix.goarch }}
         run: |
-          staging="nethra-linux-amd64-${VERSION}"
+          staging="nethra-linux-${GOARCH}-${VERSION}"
           mkdir -p "${staging}/configs/docker"
           cp bin/nethra "${staging}/"
           cp packaging/README.md "${staging}/README.md"
@@ -55,20 +65,31 @@ jobs:
           cp configs/config.example.yaml "${staging}/configs/"
           cp configs/docker/hub.yaml configs/docker/agent.yaml "${staging}/configs/docker/"
           zip -r "${staging}.zip" "${staging}"
-          echo "asset=${staging}.zip" >> "$GITHUB_ENV"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nethra-linux-amd64-${{ steps.version.outputs.version }}
-          path: nethra-linux-amd64-${{ steps.version.outputs.version }}.zip
+          name: nethra-linux-${{ matrix.goarch }}-${{ steps.version.outputs.version }}
+          path: nethra-linux-${{ matrix.goarch }}-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
 
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: nethra-linux-*
+          merge-multiple: true
+
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: nethra-linux-amd64-${{ steps.version.outputs.version }}.zip
+          files: dist/*.zip
           generate_release_notes: true
 
   docs:

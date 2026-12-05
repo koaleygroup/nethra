@@ -1,12 +1,14 @@
 # Install
 
-## Release binary (Linux amd64)
+## Release binary (Linux amd64 / arm64)
 
-1. Download the zip from [Releases](https://github.com/koaleygroup/nethra/releases).
+1. Download the zip for your architecture from [Releases](https://github.com/koaleygroup/nethra/releases):
+   - `nethra-linux-amd64-vX.Y.Z.zip`
+   - `nethra-linux-arm64-vX.Y.Z.zip`
 2. Unpack and make the binary executable:
 
 ```bash
-unzip nethra-linux-amd64-vX.Y.Z.zip
+unzip nethra-linux-amd64-vX.Y.Z.zip   # or nethra-linux-arm64-…
 cd nethra-linux-amd64-vX.Y.Z
 chmod +x nethra
 ./nethra version
