@@ -116,12 +116,15 @@ Use the provided compose stack for continuous monitoring with a central hub and 
 Files:
 
 - `docker-compose.yml`
+- `.env.example`
 - `configs/docker/hub.yaml`
 - `configs/docker/agent.yaml`
 
-Start:
+Setup:
 
 ```bash
+cp .env.example .env
+# edit .env: token, host/port, agent id
 docker compose up --build -d
 ```
 
@@ -141,31 +144,25 @@ Notes:
 
 - Both containers use `network_mode: host` so discovery reaches your LAN.
 - There is no Compose `ports:` mapping. With host networking, the hub binds
-  directly on the host at `hub.host:hub.port` from `configs/docker/hub.yaml`
+  directly on the host at `NETHRA_HUB_HOST:NETHRA_HUB_PORT`
   (default `0.0.0.0:8788`).
 - Both containers add `CAP_NET_RAW` for ARP and related discovery probes.
-- The agent pushes to `http://127.0.0.1:8788` (hub API) using `uplink`.
-- Change `hub.token` and matching `uplink.token` before exposing beyond localhost.
+- The agent pushes to `NETHRA_UPLINK_URL` using `NETHRA_UPLINK_TOKEN`.
+- Change `NETHRA_HUB_TOKEN` and matching `NETHRA_UPLINK_TOKEN` before exposing beyond localhost.
+- Env vars beat YAML. Compose passes the `NETHRA_*` values from `.env`.
 
-Hub bind examples (edit YAML, then restart):
+Port / bind overrides (`.env`):
 
-```yaml
-# Local-only (host machine only)
-hub:
-  host: 127.0.0.1
-  port: 8788
+```bash
+# Local-only hub
+NETHRA_HUB_HOST=127.0.0.1
+NETHRA_HUB_PORT=8788
+NETHRA_UPLINK_URL=http://127.0.0.1:8788
 
-# LAN-exposed (reachable from other machines)
-hub:
-  host: 0.0.0.0
-  port: 8788
-```
-
-If you change the hub port, also update the agent uplink URL:
-
-```yaml
-uplink:
-  url: http://127.0.0.1:8789
+# LAN-exposed hub on a custom port
+NETHRA_HUB_HOST=0.0.0.0
+NETHRA_HUB_PORT=8789
+NETHRA_UPLINK_URL=http://127.0.0.1:8789
 ```
 
 ```bash

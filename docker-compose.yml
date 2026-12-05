@@ -10,6 +10,10 @@ services:
     network_mode: host
     cap_add:
       - NET_RAW
+    environment:
+      NETHRA_HUB_HOST: ${NETHRA_HUB_HOST:-0.0.0.0}
+      NETHRA_HUB_PORT: ${NETHRA_HUB_PORT:-8788}
+      NETHRA_HUB_TOKEN: ${NETHRA_HUB_TOKEN:-change-me-hub-token}
     volumes:
       - ./configs/docker/hub.yaml:/etc/nethra/config.yaml:ro
       - nethra-hub-data:/var/lib/nethra
@@ -28,6 +32,10 @@ services:
     network_mode: host
     cap_add:
       - NET_RAW
+    environment:
+      NETHRA_UPLINK_URL: ${NETHRA_UPLINK_URL:-http://127.0.0.1:8788}
+      NETHRA_UPLINK_TOKEN: ${NETHRA_UPLINK_TOKEN:-change-me-hub-token}
+      NETHRA_UPLINK_AGENT_ID: ${NETHRA_UPLINK_AGENT_ID:-home-agent-1}
     volumes:
       - ./configs/docker/agent.yaml:/etc/nethra/config.yaml:ro
       - nethra-agent-data:/var/lib/nethra
