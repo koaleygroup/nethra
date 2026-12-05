@@ -4,4 +4,4 @@ package version
 // Version is the released version string. Builds set it with:
 //
 //	-X github.com/koaleygroup/nethra/internal/version.Version=<version>
-var Version = "0.1.0"
+var Version = "0.1.1"
