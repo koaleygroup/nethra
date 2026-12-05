@@ -17,7 +17,7 @@ import (
 func (f *cliFlags) devicesCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "devices",
-		Short: "List devices known to the daemon",
+		Short: "List devices known to the local serve process",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
@@ -153,7 +153,7 @@ func (f *cliFlags) eventsCommand() *cobra.Command {
 func (f *cliFlags) interfacesCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "interfaces",
-		Short: "List interfaces recorded by the daemon",
+		Short: "List interfaces recorded by the local serve process",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
@@ -173,7 +173,7 @@ func (f *cliFlags) interfacesCommand() *cobra.Command {
 func (f *cliFlags) statusCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
-		Short: "Query the running daemon",
+		Short: "Query the running serve process",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true

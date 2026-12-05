@@ -1,4 +1,4 @@
-// Package uplink is the agent-side client for nethra-hub.
+// Package uplink is the agent-side client for nethra hub.
 //
 // Run stays off the discovery path. When the hub cannot be reached the
 // client retries on its own and local discovery continues. The oldest unsent
@@ -24,7 +24,7 @@ import (
 
 const backlogLimit = 256
 
-// Client pushes a copy of the local inventory to nethra-hub.
+// Client pushes a copy of the local inventory to nethra hub.
 type Client struct {
 	URL      string
 	Token    string

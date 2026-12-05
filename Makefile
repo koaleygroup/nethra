@@ -11,10 +11,7 @@ ZIP := $(DIST_DIR)/nethra-$(GOOS)-$(GOARCH)-$(VERSION).zip
 
 build:
 	mkdir -p $(BIN_DIR)
-	go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/nethrad ./cmd/nethrad
-	go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/nethra-agent ./cmd/nethra-agent
 	go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/nethra ./cmd/nethra
-	go build -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/nethra-hub ./cmd/nethra-hub
 
 test:
 	go test ./...
@@ -28,13 +25,10 @@ vet:
 fmt:
 	gofmt -w .
 
-# Linux package used by CI. Builds static binaries and zips docs/config samples.
+# Linux package used by CI. Builds a static binary and zips docs/config samples.
 dist:
 	mkdir -p $(STAGING)/configs/docker
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o $(STAGING)/nethrad ./cmd/nethrad
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o $(STAGING)/nethra-agent ./cmd/nethra-agent
 	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o $(STAGING)/nethra ./cmd/nethra
-	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -ldflags "$(LDFLAGS)" -o $(STAGING)/nethra-hub ./cmd/nethra-hub
 	cp README.md LICENSE .env.example $(STAGING)/
 	cp configs/config.example.yaml $(STAGING)/configs/
 	cp configs/docker/hub.yaml configs/docker/agent.yaml $(STAGING)/configs/docker/

@@ -7,23 +7,22 @@ import (
 	"github.com/koaleygroup/nethra/internal/config"
 	"github.com/koaleygroup/nethra/internal/logging"
 	"github.com/koaleygroup/nethra/internal/storage"
-	"github.com/koaleygroup/nethra/internal/version"
 )
 
 type agentFlags struct {
-	common commonFlags
+	common *commonFlags
 	once   bool
 }
 
-// NewAgentCommand builds the nethra-agent command line.
-// The agent discovers continuously and does not serve HTTP.
-func NewAgentCommand() *cobra.Command {
-	flags := &agentFlags{}
+// newAgentCommand builds the headless discovery subcommand.
+func newAgentCommand(common *commonFlags) *cobra.Command {
+	flags := &agentFlags{common: common}
 	cmd := &cobra.Command{
-		Use:   "nethra-agent",
-		Short: "Run the headless Nethra agent",
-		Long: `nethra-agent runs continuous network discovery in the foreground.
-It does not serve HTTP. Use nethrad when you want a pid file and an optional HTTP listener.
+		Use:   "agent",
+		Short: "Run headless network discovery",
+		Long: `nethra agent runs continuous network discovery in the foreground.
+It does not serve HTTP or open a control socket. Use nethra serve for a local
+web UI, or point uplink at nethra hub for a central dashboard.
 
 Discovery keeps running when the hub client is not connected.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -31,12 +30,8 @@ Discovery keeps running when the hub client is not connected.`,
 			return flags.execute(cmd)
 		},
 	}
-	bindCommon(cmd, &flags.common)
 	cmd.Flags().BoolVar(&flags.once, "once", false, "take one network snapshot and exit")
-	cmd.AddCommand(configCommand(flags.load), versionCommand("nethra-agent"))
-	cmd.Version = version.Version
-	cmd.SetVersionTemplate("nethra-agent {{ .Version }}\n")
-	prepare(cmd)
+	cmd.AddCommand(configCommand(flags.load))
 	return cmd
 }
 

@@ -34,17 +34,14 @@ jobs:
             echo "version=${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build binaries
+      - name: Build binary
         env:
           VERSION: ${{ steps.version.outputs.version }}
           CGO_ENABLED: "0"
         run: |
           mkdir -p bin
           ldflags="-X github.com/koaleygroup/nethra/internal/version.Version=${VERSION}"
-          go build -trimpath -ldflags "${ldflags}" -o bin/nethrad ./cmd/nethrad
-          go build -trimpath -ldflags "${ldflags}" -o bin/nethra-agent ./cmd/nethra-agent
           go build -trimpath -ldflags "${ldflags}" -o bin/nethra ./cmd/nethra
-          go build -trimpath -ldflags "${ldflags}" -o bin/nethra-hub ./cmd/nethra-hub
 
       - name: Package zip
         env:
@@ -52,7 +49,7 @@ jobs:
         run: |
           staging="nethra-linux-amd64-${VERSION}"
           mkdir -p "${staging}/configs/docker"
-          cp bin/nethra bin/nethra-agent bin/nethrad bin/nethra-hub "${staging}/"
+          cp bin/nethra "${staging}/"
           cp README.md LICENSE .env.example "${staging}/"
           cp configs/config.example.yaml "${staging}/configs/"
           cp configs/docker/hub.yaml configs/docker/agent.yaml "${staging}/configs/docker/"

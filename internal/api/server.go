@@ -1,8 +1,8 @@
 // Package api is the optional HTTP listener.
 //
-// nethrad starts a Server when API serving is enabled. nethra-agent does not.
+// nethra serve starts a Server when API serving is enabled. nethra agent does not.
 // A nil server leaves discovery running with HTTP off, which is how an agent
-// hands the UI to nethra-hub instead of serving one on the LAN.
+// hands the UI to nethra hub instead of serving one on the LAN.
 package api
 
 import (

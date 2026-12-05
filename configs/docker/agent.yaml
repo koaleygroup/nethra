@@ -1,5 +1,5 @@
 app:
-  name: nethra-agent
+  name: nethra
   log_level: info
   log_format: text
 

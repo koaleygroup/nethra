@@ -1,4 +1,4 @@
-// Package hub is the shared vocabulary for nethra-hub.
+// Package hub is the shared vocabulary for nethra hub.
 //
 // The hub is a separate process in this repository. Operators provision agents
 // in the admin UI, mint push-only API keys, and bind users to agents. Agents
@@ -15,7 +15,7 @@ const (
 	sessionTTL    = 7 * 24 * time.Hour
 )
 
-// Agent is one provisioned nethra-agent or nethrad process.
+// Agent is one provisioned nethra agent or serve process.
 type Agent struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`

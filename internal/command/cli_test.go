@@ -93,17 +93,41 @@ func TestConfigValidate(t *testing.T) {
 	}
 }
 
-func TestDaemonVersion(t *testing.T) {
+func TestServeAndAgentHelp(t *testing.T) {
 	var out bytes.Buffer
-	cmd := NewDaemonCommand()
+	cmd := NewCLI()
 	cmd.SetOut(&out)
 	cmd.SetErr(&out)
-	cmd.SetArgs([]string{"version"})
+	cmd.SetArgs([]string{"serve", "--help"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "nethrad ") {
-		t.Fatalf("version = %s", out.String())
+	if !strings.Contains(out.String(), "admin UI") {
+		t.Fatalf("serve help = %s", out.String())
+	}
+
+	out.Reset()
+	cmd = NewCLI()
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"agent", "--help"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "does not serve HTTP") {
+		t.Fatalf("agent help = %s", out.String())
+	}
+
+	out.Reset()
+	cmd = NewCLI()
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"hub", "--help"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "stores a copy") {
+		t.Fatalf("hub help = %s", out.String())
 	}
 }
 

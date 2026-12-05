@@ -1,4 +1,4 @@
-// Package daemon tracks the nethrad process pid file.
+// Package daemon tracks the nethra serve process pid file.
 package daemon
 
 import (
@@ -11,10 +11,10 @@ import (
 )
 
 // ErrRunning is returned when a live pid already owns the pid file.
-var ErrRunning = errors.New("nethrad is already running")
+var ErrRunning = errors.New("nethra serve is already running")
 
 // ErrNotRunning is returned when stop is asked and no live pid exists.
-var ErrNotRunning = errors.New("nethrad is not running")
+var ErrNotRunning = errors.New("nethra serve is not running")
 
 // Acquire creates the pid file for this process. The returned function
 // removes the file when it still contains this process id.
@@ -67,7 +67,7 @@ func SignalStop(path string) (int, error) {
 		return 0, ErrNotRunning
 	}
 	if err := signalTerm(pid); err != nil {
-		return 0, fmt.Errorf("signal nethrad: %w", err)
+		return 0, fmt.Errorf("signal nethra serve: %w", err)
 	}
 	return pid, nil
 }

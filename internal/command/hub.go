@@ -16,18 +16,17 @@ import (
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
-// NewHubCommand builds the nethra-hub command line.
-func NewHubCommand() *cobra.Command {
-	flags := &commonFlags{}
+// newHubCommand builds the multi-agent collector subcommand.
+func newHubCommand(common *commonFlags) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "nethra-hub",
+		Use:   "hub",
 		Short: "Collect inventories from Nethra agents",
-		Long: `nethra-hub stores a copy of each agent's devices and events.
+		Long: `nethra hub stores a copy of each agent's devices and events.
 Agents keep their own database and keep discovering while the hub is unreachable.
 Provision agents in the admin UI and mint push-only API keys for uplink.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
-			cfg, source, err := flags.load(config.Overrides{})
+			cfg, source, err := common.load(config.Overrides{})
 			if err != nil {
 				return err
 			}
@@ -63,7 +62,7 @@ Provision agents in the admin UI and mint push-only API keys for uplink.`,
 				log.Info("bootstrap admin created", "username", cfg.Hub.BootstrapUser)
 			}
 			addr := net.JoinHostPort(cfg.Hub.Host, strconv.Itoa(cfg.Hub.Port))
-			log.Info("starting", "version", version.Version, "config", source, "addr", addr)
+			log.Info("starting", "version", version.Version, "config", source, "addr", addr, "role", "hub")
 			server := &http.Server{
 				Addr:              addr,
 				Handler:           hub.Handler(db),
@@ -89,10 +88,5 @@ Provision agents in the admin UI and mint push-only API keys for uplink.`,
 			}
 		},
 	}
-	bindCommon(cmd, flags)
-	cmd.AddCommand(versionCommand("nethra-hub"))
-	cmd.Version = version.Version
-	cmd.SetVersionTemplate("nethra-hub {{ .Version }}\n")
-	prepare(cmd)
 	return cmd
 }

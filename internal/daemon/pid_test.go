@@ -13,7 +13,7 @@ import (
 
 func TestAcquireRejectsLivePidAndReplacesStalePid(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "nethrad.pid")
+	path := filepath.Join(dir, "nethra.pid")
 	if err := os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestAcquireRejectsLivePidAndReplacesStalePid(t *testing.T) {
 }
 
 func TestAcquireSecondCallWhileHeld(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "nethrad.pid")
+	path := filepath.Join(t.TempDir(), "nethra.pid")
 	release, err := Acquire(path)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestAcquireSecondCallWhileHeld(t *testing.T) {
 }
 
 func TestSignalStopDeadPid(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "nethrad.pid")
+	path := filepath.Join(t.TempDir(), "nethra.pid")
 	if err := os.WriteFile(path, []byte(strconv.Itoa(deadPID(t))+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestSignalStopChild(t *testing.T) {
 		_ = cmd.Process.Kill()
 		wait()
 	})
-	path := filepath.Join(t.TempDir(), "nethrad.pid")
+	path := filepath.Join(t.TempDir(), "nethra.pid")
 	body := strconv.Itoa(cmd.Process.Pid) + "\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)

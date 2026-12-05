@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/nethrad run --config /etc/nethra/config.yaml
+ExecStart=/usr/local/bin/nethra serve --config /etc/nethra/config.yaml
 Restart=on-failure
 User=nethra
 Group=nethra

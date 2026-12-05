@@ -81,7 +81,7 @@ type AppConfig struct {
 	LogFormat string
 }
 
-// DaemonConfig is used by nethrad. nethra-agent ignores PidFile.
+// DaemonConfig is used by nethra serve. nethra agent ignores PidFile.
 type DaemonConfig struct {
 	PidFile string
 }
@@ -115,7 +115,7 @@ type DiscoveryConfig struct {
 	MaxSubnetSize    int
 }
 
-// APIConfig is the optional HTTP listener on nethrad.
+// APIConfig is the optional HTTP listener on nethra serve.
 type APIConfig struct {
 	Enabled bool
 	Host    string
@@ -123,7 +123,7 @@ type APIConfig struct {
 	Token   string
 }
 
-// UplinkConfig points an agent at nethra-hub.
+// UplinkConfig points an agent at nethra hub.
 type UplinkConfig struct {
 	Enabled bool
 	URL     string
@@ -131,7 +131,7 @@ type UplinkConfig struct {
 	AgentID string
 }
 
-// HubConfig is used by nethra-hub.
+// HubConfig is used by nethra hub.
 type HubConfig struct {
 	Host              string
 	Port              int
@@ -281,9 +281,9 @@ func LoopbackHost(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// DefaultPidFile is the nethrad pid path when the config leaves it empty.
+// DefaultPidFile is the serve pid path when the config leaves it empty.
 func DefaultPidFile() string {
-	return filepath.Join(runtimeDir(), "nethrad.pid")
+	return filepath.Join(runtimeDir(), "nethra.pid")
 }
 
 // DefaultControlSocket is the local CLI socket when the config leaves it empty.

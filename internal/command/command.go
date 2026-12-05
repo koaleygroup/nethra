@@ -1,4 +1,4 @@
-// Package command builds the nethra, nethra-agent, and nethrad command lines.
+// Package command builds the nethra CLI (scan/query, agent, hub, and serve).
 package command
 
 import (
@@ -190,7 +190,7 @@ func logStartup(log *slog.Logger, role string, cfg config.Config, source string)
 		"exclude", joinNames(cfg.Network.Interfaces.Exclude),
 	)
 	switch role {
-	case "daemon":
+	case "serve":
 		if cfg.API.Enabled {
 			log.Info("http listener", "addr", cfg.APIAddress())
 		} else {

@@ -25,25 +25,28 @@ type cliFlags struct {
 }
 
 // NewCLI builds the nethra command line.
-// scan prints one or more snapshots from this machine. Query commands will
-// talk to a running daemon through the control socket or HTTP.
+// Query and scan commands talk to a running serve process or a hub.
+// Long-running modes are agent (headless), hub (collector), and serve (local UI).
 func NewCLI() *cobra.Command {
 	flags := &cliFlags{}
 	cmd := &cobra.Command{
 		Use:   "nethra",
-		Short: "Scan this machine or query a Nethra daemon",
-		Long: `nethra prints discovery snapshots for this machine, and queries a running nethrad.
-Queries use the HTTP listener when api.enabled is on and the local control socket when it is off.
+		Short: "Network discovery, local UI, hub, and CLI",
+		Long: `nethra discovers devices on the local network and tracks their presence.
 
-Scan output goes to the console. One run prints one snapshot, or several when --repeat is set.
-nethra scan --daemon asks the running daemon to refresh instead of scanning locally.`,
+Long-running modes:
+  nethra agent   headless discovery (optional uplink to a hub)
+  nethra hub     multi-agent collector and dashboard
+  nethra serve   discovery plus a local web UI (loopback needs no token)
+
+CLI commands print a local scan or query a running serve process / hub.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return cmd.Help()
 		},
 	}
 	bindCommon(cmd, &flags.common)
 	cmd.PersistentFlags().StringVar(&flags.output, "output", "text", "output format: text or json")
-	cmd.PersistentFlags().StringVar(&flags.hub, "hub", "", "query nethra-hub at this base URL instead of the local daemon")
+	cmd.PersistentFlags().StringVar(&flags.hub, "hub", "", "query nethra hub at this base URL instead of the local serve process")
 	cmd.PersistentFlags().StringVar(&flags.hubToken, "hub-token", "", "bearer token for --hub")
 
 	scan := &cobra.Command{
@@ -69,9 +72,21 @@ nethra scan --daemon asks the running daemon to refresh instead of scanning loca
 	}
 	scan.Flags().IntVar(&flags.repeat, "repeat", 1, "number of snapshots to print")
 	scan.Flags().DurationVar(&flags.interval, "interval", 0, "pause between snapshots when repeat is greater than 1")
-	scan.Flags().BoolVar(&flags.daemon, "daemon", false, "ask the running daemon to refresh")
+	scan.Flags().BoolVar(&flags.daemon, "daemon", false, "ask the running serve process to refresh")
 
-	cmd.AddCommand(scan, flags.devicesCommand(), flags.deviceCommand(), flags.eventsCommand(), flags.interfacesCommand(), flags.statusCommand(), configCommand(flags.load), versionCommand("nethra"))
+	cmd.AddCommand(
+		scan,
+		flags.devicesCommand(),
+		flags.deviceCommand(),
+		flags.eventsCommand(),
+		flags.interfacesCommand(),
+		flags.statusCommand(),
+		newAgentCommand(&flags.common),
+		newHubCommand(&flags.common),
+		newServeCommand(&flags.common),
+		configCommand(flags.load),
+		versionCommand("nethra"),
+	)
 	cmd.Version = version.Version
 	cmd.SetVersionTemplate("nethra {{ .Version }}\n")
 	prepare(cmd)

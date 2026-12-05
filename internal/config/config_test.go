@@ -46,7 +46,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.APIAddress() != "127.0.0.1:8787" {
 		t.Fatalf("api address = %s", cfg.APIAddress())
 	}
-	if cfg.Daemon.PidFile != "/run/user/test/nethra/nethrad.pid" {
+	if cfg.Daemon.PidFile != "/run/user/test/nethra/nethra.pid" {
 		t.Fatalf("pid file = %s", cfg.Daemon.PidFile)
 	}
 	if cfg.Control.Socket != "/run/user/test/nethra/nethra.sock" {

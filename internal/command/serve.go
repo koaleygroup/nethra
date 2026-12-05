@@ -17,23 +17,25 @@ import (
 	"github.com/koaleygroup/nethra/internal/version"
 )
 
-type daemonFlags struct {
-	common  commonFlags
+type serveFlags struct {
+	common  *commonFlags
 	pidFile string
 	http    string
 	once    bool
 }
 
-// NewDaemonCommand builds the nethrad command line.
-func NewDaemonCommand() *cobra.Command {
-	flags := &daemonFlags{}
+// newServeCommand builds the local discovery + web UI subcommand.
+func newServeCommand(common *commonFlags) *cobra.Command {
+	flags := &serveFlags{common: common}
 	cmd := &cobra.Command{
-		Use:   "nethrad",
-		Short: "Run the Nethra daemon",
-		Long: `nethrad runs continuous network discovery in the foreground.
-Supervise it with systemd. The HTTP listener stays off unless api.enabled or --http turns it on.
+		Use:   "serve",
+		Short: "Run discovery with a local web UI",
+		Long: `nethra serve runs continuous network discovery and serves the admin UI.
+HTTP is on by default and binds to api.host (127.0.0.1 by default). Loopback
+binds need no token; a non-loopback bind requires api.token.
 
-Discovery keeps running when HTTP is disabled and when the hub client is not connected.`,
+Supervise it with systemd. Use nethra agent for headless discovery, or
+nethra hub to collect inventories from many agents.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
 			return flags.execute(cmd)
@@ -41,44 +43,34 @@ Discovery keeps running when HTTP is disabled and when the hub client is not con
 	}
 	flags.bind(cmd)
 	cmd.Flags().BoolVar(&flags.once, "once", false, "take one network snapshot and exit")
-
-	run := &cobra.Command{
-		Use:   "run",
-		Short: "Run the daemon in the foreground",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			cmd.SilenceUsage = true
-			return flags.execute(cmd)
-		},
-	}
-	run.Flags().BoolVar(&flags.once, "once", false, "take one network snapshot and exit")
-
-	cmd.AddCommand(run, flags.stopCommand(), flags.statusCommand(), flags.backupCommand(), configCommand(flags.load), versionCommand("nethrad"))
-	cmd.Version = version.Version
-	cmd.SetVersionTemplate("nethrad {{ .Version }}\n")
-	prepare(cmd)
+	cmd.AddCommand(flags.stopCommand(), flags.statusCommand(), flags.backupCommand(), configCommand(flags.load))
 	return cmd
 }
 
-func (f *daemonFlags) bind(cmd *cobra.Command) {
-	bindCommon(cmd, &f.common)
+func (f *serveFlags) bind(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVar(&f.pidFile, "pid-file", "", "override daemon.pid_file")
-	cmd.PersistentFlags().StringVar(&f.http, "http", "", "override api.enabled (true or false)")
+	cmd.PersistentFlags().StringVar(&f.http, "http", "", "override api.enabled (true or false; serve defaults to true)")
 }
 
-func (f *daemonFlags) load(cmd *cobra.Command) (config.Config, string, error) {
-	httpEnabled, err := optionalBool("--http", f.http)
-	if err != nil {
-		return config.Config{}, "", err
+func (f *serveFlags) load(cmd *cobra.Command) (config.Config, string, error) {
+	httpEnabled := true
+	if f.http != "" {
+		parsed, err := optionalBool("--http", f.http)
+		if err != nil {
+			return config.Config{}, "", err
+		}
+		if parsed != nil {
+			httpEnabled = *parsed
+		}
 	}
-	ov := config.Overrides{APIEnabled: httpEnabled}
+	ov := config.Overrides{APIEnabled: &httpEnabled}
 	if cmd.Flags().Changed("pid-file") {
 		ov.PidFile = &f.pidFile
 	}
 	return f.common.load(ov)
 }
 
-func (f *daemonFlags) execute(cmd *cobra.Command) error {
+func (f *serveFlags) execute(cmd *cobra.Command) error {
 	cfg, source, err := f.load(cmd)
 	if err != nil {
 		return err
@@ -87,8 +79,8 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 	if err != nil {
 		return err
 	}
-	log = log.With("app", cfg.App.Name, "role", "daemon")
-	logStartup(log, "daemon", cfg, source)
+	log = log.With("app", cfg.App.Name, "role", "serve")
+	logStartup(log, "serve", cfg, source)
 	release, err := daemon.Acquire(cfg.Daemon.PidFile)
 	if err != nil {
 		return err
@@ -110,7 +102,7 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 		return err
 	}
 	inv := &control.Inventory{
-		DB: store, Role: "daemon", Version: version.Version, OnRefresh: eng.Refresh,
+		DB: store, Role: "serve", Version: version.Version, OnRefresh: eng.Refresh,
 		Counters: eng.Counters,
 		Queue: func() int64 {
 			if eng.Discovery == nil || eng.Discovery.Bus == nil {
@@ -145,7 +137,7 @@ func (f *daemonFlags) execute(cmd *cobra.Command) error {
 	return eng.Watch(ctx)
 }
 
-func (f *daemonFlags) backupCommand() *cobra.Command {
+func (f *serveFlags) backupCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "backup <dest>",
 		Short: "Copy the inventory database while it is in use",
@@ -170,10 +162,10 @@ func (f *daemonFlags) backupCommand() *cobra.Command {
 	}
 }
 
-func (f *daemonFlags) stopCommand() *cobra.Command {
+func (f *serveFlags) stopCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "stop",
-		Short: "Signal the daemon recorded in the pid file",
+		Short: "Signal the serve process recorded in the pid file",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
@@ -183,22 +175,22 @@ func (f *daemonFlags) stopCommand() *cobra.Command {
 			}
 			pid, err := daemon.SignalStop(cfg.Daemon.PidFile)
 			if errors.Is(err, daemon.ErrNotRunning) {
-				fmt.Fprintln(cmd.OutOrStdout(), "nethrad is not running")
+				fmt.Fprintln(cmd.OutOrStdout(), "nethra serve is not running")
 				return &ExitError{Code: 1}
 			}
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "sent stop signal to nethrad (pid %d)\n", pid)
+			fmt.Fprintf(cmd.OutOrStdout(), "sent stop signal to nethra serve (pid %d)\n", pid)
 			return nil
 		},
 	}
 }
 
-func (f *daemonFlags) statusCommand() *cobra.Command {
+func (f *serveFlags) statusCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
-		Short: "Report whether the daemon pid is running",
+		Short: "Report whether the serve pid is running",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
@@ -211,10 +203,10 @@ func (f *daemonFlags) statusCommand() *cobra.Command {
 				return err
 			}
 			if !running {
-				fmt.Fprintln(cmd.OutOrStdout(), "nethrad is stopped")
+				fmt.Fprintln(cmd.OutOrStdout(), "nethra serve is stopped")
 				return &ExitError{Code: 1}
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "nethrad is running (pid %d)\n", pid)
+			fmt.Fprintf(cmd.OutOrStdout(), "nethra serve is running (pid %d)\n", pid)
 			return nil
 		},
 	}

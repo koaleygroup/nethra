@@ -1,6 +1,6 @@
 services:
   hub:
-    entrypoint: ["/usr/local/bin/nethra-hub"]
+    entrypoint: ["/usr/local/bin/nethra", "hub"]
     image: nethra:local
     build:
       context: .
@@ -21,7 +21,7 @@ services:
     command: ["--config", "/etc/nethra/config.yaml"]
 
   agent:
-    entrypoint: ["/usr/local/bin/nethra-agent"]
+    entrypoint: ["/usr/local/bin/nethra", "agent"]
     image: nethra:local
     build:
       context: .

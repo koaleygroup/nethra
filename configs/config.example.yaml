@@ -8,8 +8,8 @@ app:
   log_format: text
 
 daemon:
-  # Used by nethrad only. Empty selects $XDG_RUNTIME_DIR/nethra/nethrad.pid
-  # or /tmp/nethra-<uid>/nethrad.pid. nethra-agent ignores this setting.
+  # Used by nethra serve. Empty selects $XDG_RUNTIME_DIR/nethra/nethra.pid
+  # or /tmp/nethra-<uid>/nethra.pid. nethra agent ignores this setting.
   pid_file: ""
 
 network:
@@ -52,7 +52,7 @@ presence:
   offline_after: 90s
 
 api:
-  # nethrad only. nethra-agent does not serve HTTP.
+  # nethra serve turns this on by default. nethra agent does not serve HTTP.
   # A non-loopback host requires a token.
   enabled: false
   host: 127.0.0.1
@@ -67,7 +67,7 @@ uplink:
   agent_id: ""
 
 hub:
-  # Used by nethra-hub. Dashboard auth uses users; agent push uses per-agent keys.
+  # Used by nethra hub. Dashboard auth uses users; agent push uses per-agent keys.
   host: 127.0.0.1
   port: 8788
   token: "" # deprecated
@@ -86,7 +86,7 @@ notify:
   telegram_chat: ""
 
 control:
-  # Future local socket for `nethra` queries when HTTP is off.
+  # Local socket for nethra queries when HTTP is off.
   # Empty selects $XDG_RUNTIME_DIR/nethra/nethra.sock
   # or /tmp/nethra-<uid>/nethra.sock.
   socket: ""

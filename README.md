@@ -44,7 +44,7 @@ REST API / SSE
 - **Database:** SQLite
 - **Discovery:** ARP, ICMP, mDNS, IPv6 Neighbor Discovery, and optional DHCP lease files
 - **Notifications:** optional webhook and Telegram, off unless configured
-- **Metrics:** `GET /metrics` on nethrad and nethra-hub when HTTP is enabled
+- **Metrics:** `GET /metrics` on `nethra serve` and `nethra hub` when HTTP is enabled
 - **Hub database:** SQLite by default. Set `hub.driver` to `postgres` and `hub.dsn` to store the hub copy in PostgreSQL. Agents stay on SQLite.
 - **Topology:** `GET /api/v1/topology` groups devices by interface. On the hub, groups are agents. `GET /api/v1/reports/activity` counts events by type. The admin UI shows both on the Topology page.
 - **API:** REST
@@ -56,22 +56,22 @@ REST API / SSE
 ```bash
 make build
 ./bin/nethra scan
-./bin/nethra-agent
-./bin/nethrad run
+./bin/nethra agent
+./bin/nethra serve
 ```
 
-CI builds a Linux amd64 zip on `main`/`master` and on `v*` tags. Tag pushes also publish a GitHub Release. The zip contains the four binaries, `README.md`, `LICENSE`, `.env.example`, and `configs/` samples. Locally: `make dist`.
+CI builds a Linux amd64 zip on `main`/`master` and on `v*` tags. Tag pushes also publish a GitHub Release. The zip contains the `nethra` binary, `README.md`, `LICENSE`, `.env.example`, and `configs/` samples. Locally: `make dist`.
 
 Copy `configs/config.example.yaml` to `./config.yaml`, `./configs/config.yaml`, or `/etc/nethra/config.yaml`. Empty `storage.path` uses `/var/lib/nethra/nethra.db` when that directory is writable, otherwise `$XDG_DATA_HOME/nethra/nethra.db`.
 
-### Programs
+### Commands
 
-| Program | Role |
+| Command | Role |
 |---|---|
-| `nethra-agent` | Continuous discovery. No HTTP server and no control socket. |
-| `nethrad` | The same agent, plus a pid file, a Unix control socket, and an optional HTTP listener. |
-| `nethra` | Print a snapshot of this machine, or query a running daemon or hub. |
-| `nethra-hub` | Store a copy of many agents. Agents keep discovering while the hub is down. |
+| `nethra scan\|devices\|…` | Print a snapshot of this machine, or query a running serve process or hub. |
+| `nethra agent` | Continuous discovery. No HTTP server and no control socket. |
+| `nethra serve` | Discovery plus a pid file, a Unix control socket, and a local web UI (HTTP on by default). |
+| `nethra hub` | Store a copy of many agents. Agents keep discovering while the hub is down. |
 
 ```bash
 nethra scan
@@ -83,22 +83,22 @@ nethra status
 nethra scan --daemon
 nethra --hub http://127.0.0.1:8788 devices
 
-nethra-agent
-nethrad run
-nethrad status
-nethrad backup /var/backups/nethra.db
-nethra-hub
+nethra agent
+nethra serve
+nethra serve status
+nethra serve backup /var/backups/nethra.db
+nethra hub
 ```
 
-`nethra` uses the daemon HTTP listener when `api.enabled` is true and the control socket otherwise. A non-loopback daemon HTTP bind requires `api.token`. `nethra-agent` never listens.
+`nethra` query commands use the serve HTTP listener when `api.enabled` is true and the control socket otherwise. A non-loopback serve HTTP bind requires `api.token`. `nethra agent` never listens.
 
-When HTTP is enabled, `nethrad` and `nethra-hub` serve the admin UI at `/`. On the hub, sign in with a dashboard user; provision agents there and mint push-only API keys. On `nethrad`, paste `api.token` into the Token field when the listener is not on loopback.
+When HTTP is enabled, `nethra serve` and `nethra hub` serve the admin UI at `/`. On the hub, sign in with a dashboard user; provision agents there and mint push-only API keys. On `nethra serve`, loopback binds need no login or token; paste `api.token` into the Token field when the listener is not on loopback.
 
 ARP sweeps need `CAP_NET_RAW`. Without it, neighbor-table discovery still runs and the sweep is reported as a warning.
 
 ### systemd
 
-`deploy/nethrad.service` is a `Type=simple` unit. It keeps `CAP_NET_RAW`, writes state under `/var/lib/nethra` (`StateDirectory=nethra`), and logs to the journal. It does not fork.
+`deploy/nethra.service` is a `Type=simple` unit. It keeps `CAP_NET_RAW`, writes state under `/var/lib/nethra` (`StateDirectory=nethra`), and logs to the journal. It does not fork.
 
 ### Docker
 
@@ -108,7 +108,7 @@ Run with the host network so ARP and neighbor discovery see the LAN. Add `CAP_NE
 docker run --network host --cap-add NET_RAW \
   -v /etc/nethra:/etc/nethra:ro \
   -v nethra-data:/var/lib/nethra \
-  nethra nethrad run --config /etc/nethra/config.yaml
+  nethra serve --config /etc/nethra/config.yaml
 ```
 
 ### Docker Compose (hub + agent)
